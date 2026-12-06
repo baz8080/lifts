@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from lift_status import alert
+from lift_status import __main__, alert
 
 BANNER = "lift-status: the API key was rejected"
 
@@ -152,6 +152,19 @@ class TheRepeatWindowOpensOnDelivery(unittest.TestCase):
         with mock.patch.dict("os.environ", {"LIFT_STATUS_ALERT_WEBHOOK": ""}):
             self.assertFalse(alert.notify(BANNER))
         self.assertFalse(self.marker.exists())
+
+
+class TheMarkerLivesInTheDataDirTheCollectorWasGiven(unittest.TestCase):
+    def test_data_dir_flag_places_the_marker(self):
+        # Under systemd's PrivateTmp the temp dir is new every run, so a marker
+        # there never suppresses anything and a stuck fault pushes every poll.
+        with tempfile.TemporaryDirectory() as data_dir, mock.patch.dict(
+            "os.environ",
+            {"LIFT_STATUS_ALERT_WEBHOOK": "https://ntfy.example/lift-status"},
+            clear=True,
+        ), mock.patch.object(urllib.request, "urlopen", mock.MagicMock()):
+            self.assertEqual(__main__.main(["--data-dir", data_dir, "poll"]), alert.EXIT_AUTH)
+            self.assertTrue((Path(data_dir) / ".last-alert.json").exists())
 
 
 if __name__ == "__main__":

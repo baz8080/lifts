@@ -88,7 +88,7 @@ def main(argv=None) -> int:
     )
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument(
-        "--data-dir", default=DEFAULT_DATA_DIR, help="storage root (env: LIFT_STATUS_DATA_DIR)"
+        "--data-dir", help="storage root (env: LIFT_STATUS_DATA_DIR)"
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -99,6 +99,12 @@ def main(argv=None) -> int:
     sub.add_parser("stats", help="summarise what has been collected")
 
     args = parser.parse_args(argv)
+    if args.data_dir:
+        # alert keeps its repeat-window marker beside the data and finds it
+        # through the environment; without this it lands in the temp dir.
+        os.environ["LIFT_STATUS_DATA_DIR"] = args.data_dir
+    else:
+        args.data_dir = DEFAULT_DATA_DIR
 
     if args.command == "poll":
         return run_poll(args.data_dir)
