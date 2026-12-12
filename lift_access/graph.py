@@ -320,7 +320,7 @@ def join_notice(graph, kind, text):
     named = model.affected_platforms(text)
     leg = model.leg_named(text)
     platform_nodes = graph.platforms()
-    candidates = [edge for edge in graph.equipment.values() if edge.kind == kind]
+    candidates = [item for item in graph.equipment.values() if item.kind == kind]
     joined, unmatched = [], []
     for item in candidates:
         if any(alias.lower() in body for alias in item.aliases if alias):
@@ -497,7 +497,7 @@ def verdict(graph, kind, text):
         return model.Verdict("unknown", named, "No survey of this station has been recorded.", leg)
     joined, unmatched = join_notice(graph, kind, text)
     if not joined:
-        have = sorted(edge.id for edge in graph.equipment.values() if edge.kind == kind)
+        have = sorted(item.id for item in graph.equipment.values() if item.kind == kind)
         detail = (
             f"The survey records no {kind} matching this notice"
             + (f" ({kind}s recorded: {', '.join(have)})" if have else f" and no {kind} at all")

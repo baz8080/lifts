@@ -219,7 +219,7 @@ def build(outages, now, until, facts=None):
         "grades": GRADE_SPANS,
         # The band table travels with the payload so the app derives a letter
         # the same way the static pages do, from the one table in the model.
-        "bands": [list(second) for second in model.GRADE_BANDS],
+        "bands": [list(band) for band in model.GRADE_BANDS],
     }
     return data, by_station, months
 
@@ -482,7 +482,7 @@ def _case_html(record):
             f'<span class="tag {"tag-p" if planned else "tag-f"}">'
             f"{'Planned works' if planned else 'Out of service'}</span>",
             f'<span class="when">{span}</span></div>',
-            f'<div class="sum">{" · ".join(html.escape(second) for second in bits)}</div>',
+            f'<div class="sum">{" · ".join(html.escape(bit) for bit in bits)}</div>',
             f'<div class="txt">{html.escape(text)}</div>' if text else "",
             _verdict_html(access),
             _updates_html(updates),

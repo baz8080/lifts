@@ -670,10 +670,7 @@ class TestShard(SiteModelCase):
 class TestGrade(unittest.TestCase):
     def test_the_bands_meet_where_they_say_they_do(self):
         self.assertEqual(
-            [
-                model.grade(platform_one)
-                for platform_one in (100, 99, 95, 94, 90, 89, 75, 74, 50, 49, 0)
-            ],
+            [model.grade(percent) for percent in (100, 99, 95, 94, 90, 89, 75, 74, 50, 49, 0)],
             ["A", "B", "B", "C", "C", "D", "D", "E", "E", "F", "F"],
         )
 
