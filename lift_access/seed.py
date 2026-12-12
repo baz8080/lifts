@@ -171,7 +171,7 @@ class _Seeder:
                         sentence,
                     )
                 continue
-            self._platforms_without_lift(named, field, sentence, stairs, has_escalator)
+            self._platform_stairs_and_escalators(named, field, sentence, stairs, has_escalator)
         self._reviewed_alternatives(station, field)
 
     def _level_platforms(self, station, field):
@@ -256,7 +256,7 @@ class _Seeder:
                 equipment="escalator-entrance-2",
             )
 
-    def _platforms_without_lift(self, named, field, sentence, stairs, has_escalator):
+    def _platform_stairs_and_escalators(self, named, field, sentence, stairs, has_escalator):
         if named and has_escalator:
             for label in named:
                 node = self.platform(label, field, sentence)
@@ -276,7 +276,7 @@ class _Seeder:
                 )
 
     def _reviewed_alternatives(self, station, field):
-        # The two reviewed step-free alternatives, at medium: a person read them.
+        # At medium: a person read them.
         for (code, label), quoted in model.STEP_FREE_ALTERNATIVES.items():
             if code == station.code and model._alternative(station, label):
                 node = self.platform(label, field, quoted)
