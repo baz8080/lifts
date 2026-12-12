@@ -508,7 +508,6 @@ def _escalator_verdict(station, named, leg, lift_listed_too):
         # which lift is not established, and "that lift was out" would be.
         overlapped = ", though a lift notice at this station overlapped this one."
         if leg == PLATFORM_LEG:
-            where = _platform_phrase(named)
             serves = station.lift_platforms
             lift = lift_sentence(
                 station.platform_access,
