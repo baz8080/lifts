@@ -32,6 +32,7 @@ def station_url(slug):
     """The page a station's prose was read from, for quoting it back with a link."""
     return f"{SITE}/en-ie/station/{slug}"
 
+
 # Keyed under this in `failed` when the station list itself could not be read, so
 # the caller can say "the run never started" rather than counting it as a station.
 INDEX_FAILED = "(station index)"
@@ -91,9 +92,9 @@ def station_slugs(payload):
         if key.startswith("kontentStations"):
             listed = resolve(payload, slot) or []
             return sorted(
-                s["slug"].rsplit("/", 1)[-1]
-                for s in listed
-                if isinstance(s, dict) and s.get("slug")
+                station["slug"].rsplit("/", 1)[-1]
+                for station in listed
+                if isinstance(station, dict) and station.get("slug")
             )
     return []
 
@@ -134,7 +135,7 @@ def fetch_stations(log=print, attempts=3):
         return [], {INDEX_FAILED: f"{type(exc).__name__}: {exc}"}
     log(f"{len(slugs)} stations listed")
     records, failed = [], {}
-    for n, slug in enumerate(slugs, 1):
+    for number, slug in enumerate(slugs, 1):
         url = f"{SITE}/en-ie/station/{slug}/_payload.json"
         for attempt in range(attempts):
             try:
@@ -157,8 +158,8 @@ def fetch_stations(log=print, attempts=3):
                 failed[slug] = f"{type(exc).__name__}: {exc}"
             if attempt < attempts - 1:
                 time.sleep(BACKOFF_SECONDS * (attempt + 1))
-        if n % 25 == 0:
-            log(f"  {n}/{len(slugs)}")
+        if number % 25 == 0:
+            log(f"  {number}/{len(slugs)}")
         time.sleep(DELAY_SECONDS)
     return records, failed
 

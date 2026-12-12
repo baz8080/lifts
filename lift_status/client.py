@@ -99,12 +99,12 @@ class MessagesClient:
 
     @property
     def masked_key(self) -> str:
-        k = self.api_key
-        if not k:
+        key = self.api_key
+        if not key:
             return "<unset>"
-        if len(k) <= 10:
+        if len(key) <= 10:
             return "***"
-        return f"{k[:6]}...{k[-4:]}"
+        return f"{key[:6]}...{key[-4:]}"
 
     def _request(self) -> tuple[int, str]:
         req = urllib.request.Request(

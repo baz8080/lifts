@@ -49,38 +49,42 @@ class TestWrite(SiteModelCase):
             self.assertTrue((self.site / "s" / f"{self.data['slugs'][code]}.xml").exists(), code)
 
     def _entries(self, path):
-        ns = {"a": "http://www.w3.org/2005/Atom"}
+        namespaces = {"a": "http://www.w3.org/2005/Atom"}
         root = ET.parse(self.site / path).getroot()
-        return root, root.findall("a:entry", ns), ns
+        return root, root.findall("a:entry", namespaces), namespaces
 
     def test_a_station_feed_carries_its_outages_and_the_national_one_carries_them_all(self):
-        root, entries, ns = self._entries("feed.xml")
+        root, entries, namespaces = self._entries("feed.xml")
         self.assertEqual(len(entries), 4)
         # dated to the horizon: a rebuild that saw no new data has no news
-        self.assertEqual(root.find("a:updated", ns).text, render._rfc3339(self.until))
+        self.assertEqual(root.find("a:updated", namespaces).text, render._rfc3339(self.until))
         _, athy, _ = self._entries("s/athy.xml")
         self.assertEqual(len(athy), 1)
         _, bray, _ = self._entries("s/bray.xml")
         self.assertEqual(len(bray), 1)
 
     def test_an_entry_is_news_twice_when_it_goes_up_and_when_it_comes_down(self):
-        _, entries, ns = self._entries("feed.xml")
-        by_title = {e.find("a:title", ns).text: e for e in entries}
+        _, entries, namespaces = self._entries("feed.xml")
+        by_title = {e.find("a:title", namespaces).text: e for e in entries}
         # still listed: titled as the notice reads, dated to its appearance
         bray = by_title["Bray - Lift out of order"]
-        self.assertEqual(bray.find("a:updated", ns).text, bray.find("a:published", ns).text)
-        terms = [c.get("term") for c in bray.findall("a:category", ns)]
+        self.assertEqual(
+            bray.find("a:updated", namespaces).text, bray.find("a:published", namespaces).text
+        )
+        terms = [c.get("term") for c in bray.findall("a:category", namespaces)]
         self.assertEqual(terms, ["lift", "planned-works"])
         # down: says so in the title, and moves to the close so a reader sees it again
         athy = by_title["Athy - Lift out of order (no longer listed)"]
-        self.assertGreater(athy.find("a:updated", ns).text, athy.find("a:published", ns).text)
-        self.assertIn("no longer listed 9 Aug 2026", athy.find("a:summary", ns).text)
+        self.assertGreater(
+            athy.find("a:updated", namespaces).text, athy.find("a:published", namespaces).text
+        )
+        self.assertIn("no longer listed 9 Aug 2026", athy.find("a:summary", namespaces).text)
         # the link is the case anchor; the id is content the raw log fixes, so a
         # rebuild that renumbers the rows does not republish the history as news
-        link = athy.find("a:link", ns).get("href")
+        link = athy.find("a:link", namespaces).get("href")
         self.assertTrue(link.startswith(f"{render.BASE_URL}/s/athy.html#m"))
         self.assertEqual(
-            athy.find("a:id", ns).text,
+            athy.find("a:id", namespaces).text,
             "tag:baz8080.github.io,2026:lifts/ATHY/lift/2026-08-08T21:30:55Z/2026-08-01T08:00:00Z",
         )
 
@@ -101,15 +105,16 @@ class TestWrite(SiteModelCase):
 
     def test_the_feed_is_capped_and_newest_first(self):
         outages = [
-            lift(code=f"S{i:02d}", station=f"Station {i}") for i in range(render.FEED_ENTRIES + 3)
+            lift(code=f"S{index:02d}", station=f"Station {index}")
+            for index in range(render.FEED_ENTRIES + 3)
         ]
         self.poll(T0 + timedelta(days=2), outages)
         site = self.dir / "capped"
         render.write(site, self.load(), NOW, self.until)
-        ns = {"a": "http://www.w3.org/2005/Atom"}
-        entries = ET.parse(site / "feed.xml").getroot().findall("a:entry", ns)
+        namespaces = {"a": "http://www.w3.org/2005/Atom"}
+        entries = ET.parse(site / "feed.xml").getroot().findall("a:entry", namespaces)
         self.assertEqual(len(entries), render.FEED_ENTRIES)
-        updated = [e.find("a:updated", ns).text for e in entries]
+        updated = [e.find("a:updated", namespaces).text for e in entries]
         self.assertEqual(updated, sorted(updated, reverse=True))
         # the archive is in the CSV, uncapped
         rows = list(csv.DictReader(io.StringIO((site / "outages.csv").read_text(encoding="utf-8"))))
@@ -152,27 +157,27 @@ class TestWrite(SiteModelCase):
 
     def test_the_inline_payload_is_what_build_produced(self):
         self.assertEqual(_data(self.site), json.loads(json.dumps(self.data)))
-        d = _data(self.site)
-        self.assertEqual(d["months"], ["2026-08"])
-        self.assertEqual(sorted(d["stations"]), ["ATHY", "BRAY", "CNLLY", "RLUSK"])
-        self.assertEqual(d["current"], {"stations": 1, "lifts": 1, "escalators": 0})
+        data = _data(self.site)
+        self.assertEqual(data["months"], ["2026-08"])
+        self.assertEqual(sorted(data["stations"]), ["ATHY", "BRAY", "CNLLY", "RLUSK"])
+        self.assertEqual(data["current"], {"stations": 1, "lifts": 1, "escalators": 0})
         # Only station-months with a listing carry a bar; quiet ones use blank.
-        self.assertIn("2026-08", d["stats"]["ATHY"])
-        self.assertEqual(len(d["blank"]["2026-08"]), 31)
+        self.assertIn("2026-08", data["stats"]["ATHY"])
+        self.assertEqual(len(data["blank"]["2026-08"]), 31)
         # [cells, faults, planned, kinds listed now, avail] and nothing else at
         # a station with no escalator notice: every byte is in the initial load.
-        self.assertEqual(len(d["stats"]["ATHY"]["2026-08"]), 5)
+        self.assertEqual(len(data["stats"]["ATHY"]["2026-08"]), 5)
         # Bray's works are still up at the last poll; Athy's notice is down.
-        self.assertEqual(d["stats"]["BRAY"]["2026-08"][3], model.NOW_KIND["lift"])
-        self.assertEqual(d["stats"]["ATHY"]["2026-08"][3], 0)
+        self.assertEqual(data["stats"]["BRAY"]["2026-08"][3], model.NOW_KIND["lift"])
+        self.assertEqual(data["stats"]["ATHY"]["2026-08"][3], 0)
         # the model's own table, not a second copy of it: the app derives its
         # letter from this, so a band that drifted here would grade differently
         # from the static pages
-        self.assertEqual(d["bands"], [list(b) for b in model.GRADE_BANDS])
+        self.assertEqual(data["bands"], [list(b) for b in model.GRADE_BANDS])
 
     def test_only_a_station_with_an_escalator_notice_carries_a_second_bar(self):
-        d = _data(self.site)
-        esc = d["stats"]["CNLLY"]["2026-08"]
+        data = _data(self.site)
+        esc = data["stats"]["CNLLY"]["2026-08"]
         self.assertEqual(len(esc), 6)
         self.assertEqual(len(esc[5]), 31)
         # Connolly's notice is the escalator's: the lift bar stays clear and
@@ -197,7 +202,7 @@ class TestWrite(SiteModelCase):
         self.assertIn("August 2026", page)
         self.assertIn('class="case"', page)
         self.assertIn("no longer listed", page)
-        self.assertIn(f'{render.BASE_URL}/s/rush-and-lusk.html', page)
+        self.assertIn(f"{render.BASE_URL}/s/rush-and-lusk.html", page)
 
     def test_every_bar_says_which_kind_it_carries(self):
         """Adjacency is the assertion. The legend carries both glyphs on every
@@ -316,8 +321,8 @@ class TestWrite(SiteModelCase):
         self.assertIn("before it was listed", page)
 
     def test_sitemap_lists_the_front_page_and_every_station(self):
-        sm = (self.site / "sitemap.xml").read_text(encoding="utf-8")
-        locs = re.findall(r"<loc>([^<]+)</loc>", sm)
+        sitemap = (self.site / "sitemap.xml").read_text(encoding="utf-8")
+        locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
         self.assertEqual(locs[0], f"{render.BASE_URL}/")
         self.assertEqual(len(locs), 1 + len(self.data["stations"]))
 
@@ -348,7 +353,7 @@ class TestWrite(SiteModelCase):
         self.assertIn("<footer data-wait>", template)
         # boot()'s no-data branch has to let go too, or the error would sit hidden
         self.assertEqual(len(re.findall(r"pending\(false\);", template)), 1)
-        render_fn = template[template.index("function render() {"):]
+        render_fn = template[template.index("function render() {") :]
         hold = 'pending(station && HSTATE[curStation] === "loading");'
         self.assertLess(render_fn.index(hold), render_fn.index("revealMonthTab("))
         index = (self.site / "index.html").read_text(encoding="utf-8")
@@ -401,16 +406,14 @@ class TestStaleness(SiteModelCase):
         data, _, _ = render.build(outages, T0 + timedelta(hours=3), self.until)
         self.assertFalse(data["stale"])
         page = render.station_page("ATHY", data, render.shard(outages, data["months"], self.until))
-        self.assertIn(f'Data to {data["observed"]} ·', page)
+        self.assertIn(f"Data to {data['observed']} ·", page)
         self.assertNotIn('class="stale"', page)
 
 
 class TestSlugs(unittest.TestCase):
     def test_names_become_paths_and_collisions_get_the_code(self):
         self.assertEqual(
-            render.station_slugs(
-                {"A": "Rush and Lusk", "B": "Dún Laoghaire", "C": "Rush and Lusk"}
-            ),
+            render.page_slugs({"A": "Rush and Lusk", "B": "Dún Laoghaire", "C": "Rush and Lusk"}),
             {"A": "rush-and-lusk", "B": "dun-laoghaire", "C": "rush-and-lusk-c"},
         )
 
@@ -445,43 +448,46 @@ class TestMonthSections(SiteModelCase):
 
     def test_the_months_with_cards_are_linked_from_the_top(self):
         strip = re.search(r'<div class="months jumps">(.*?)</div>', self.page, re.S).group(1)
-        self.assertEqual(
-            re.findall(r'href="#ym-([\d-]+)"', strip), ["2026-10", "2026-08"]
-        )
+        self.assertEqual(re.findall(r'href="#ym-([\d-]+)"', strip), ["2026-10", "2026-08"])
 
     def test_one_card_needs_no_strip(self):
-        page = render.station_page(
-            "ATHY", self.data, {"2026-08": []}, ()
-        )
+        page = render.station_page("ATHY", self.data, {"2026-08": []}, ())
         self.assertNotIn("months jumps", page)
 
 
 class TestMonthSectionRules(unittest.TestCase):
     BLANK = {
-        "2026-08": "0" * 31, "2026-09": "0" * 30,
-        "2026-10": "8" * 31, "2026-11": "8" * 30, "2026-12": "0" * 31,
+        "2026-08": "0" * 31,
+        "2026-09": "0" * 30,
+        "2026-10": "8" * 31,
+        "2026-11": "8" * 30,
+        "2026-12": "0" * 31,
     }
 
     def sections(self, loud):
         return render.month_sections(
-            list(self.BLANK), {ym: [1] for ym in loud}, self.BLANK
+            list(self.BLANK), {year_month: [1] for year_month in loud}, self.BLANK
         )
 
     def test_consecutive_quiet_months_fold_into_one_run(self):
         self.assertEqual(
             self.sections(["2026-12"]),
-            [["quiet", ["2026-08", "2026-09"], 61],
-             ["quiet", ["2026-10", "2026-11"], 0],
-             ["card", "2026-12", 0]],
+            [
+                ["quiet", ["2026-08", "2026-09"], 61],
+                ["quiet", ["2026-10", "2026-11"], 0],
+                ["card", "2026-12", 0],
+            ],
         )
 
     def test_a_card_breaks_a_run_and_so_does_the_data_running_out(self):
         self.assertEqual(
             self.sections(["2026-09"]),
-            [["quiet", ["2026-08"], 31],
-             ["card", "2026-09", 0],
-             ["quiet", ["2026-10", "2026-11"], 0],
-             ["quiet", ["2026-12"], 31]],
+            [
+                ["quiet", ["2026-08"], 31],
+                ["card", "2026-09", 0],
+                ["quiet", ["2026-10", "2026-11"], 0],
+                ["quiet", ["2026-12"], 31],
+            ],
         )
 
     def test_a_run_reads_from_its_oldest_month_to_its_newest(self):
@@ -489,8 +495,9 @@ class TestMonthSectionRules(unittest.TestCase):
             render._quiet_row(["2026-11", "2026-10"], 0),
             '<div class="quiet">October 2026 to November 2026 · no data collected</div>',
         )
-        self.assertIn("August 2026 · nothing listed, 1 day watched",
-                      render._quiet_row(["2026-08"], 1))
+        self.assertIn(
+            "August 2026 · nothing listed, 1 day watched", render._quiet_row(["2026-08"], 1)
+        )
 
 
 class TestBarLabel(unittest.TestCase):
@@ -553,10 +560,14 @@ class TestLegend(unittest.TestCase):
         self.assertEqual(
             set(render._day_labels("lift")),
             {
-                str(c)
-                for c in (
-                    model.DAY_CLEAR, model.DAY_OUT, model.DAY_PLANNED,
-                    model.DAY_PLANNED_LONG, model.DAY_NO_DATA, model.DAY_FUTURE,
+                str(day)
+                for day in (
+                    model.DAY_CLEAR,
+                    model.DAY_OUT,
+                    model.DAY_PLANNED,
+                    model.DAY_PLANNED_LONG,
+                    model.DAY_NO_DATA,
+                    model.DAY_FUTURE,
                 )
             },
         )
@@ -638,10 +649,16 @@ class TestStepFreeChip(SiteModelCase):
     def _facts(self, code, name, prose):
         lift_platforms, claims, denies = access_model.read_platform_access(prose)
         station = access_model.Station(
-            code=code, name=name, slug=code.lower(), latitude=None, longitude=None,
-            platform_access=access_model.plain(prose), ticket_office_access="",
+            code=code,
+            name=name,
+            slug=code.lower(),
+            latitude=None,
+            longitude=None,
+            platform_access=access_model.plain(prose),
+            ticket_office_access="",
             lift_platforms=lift_platforms,
-            claims_lift=claims, denies_lift=denies,
+            claims_lift=claims,
+            denies_lift=denies,
         )
         return snapshot.Facts({code: station})
 
@@ -667,9 +684,7 @@ class TestStepFreeChip(SiteModelCase):
         self.assertIn("Lift or ramp to platform 1", page)
 
     def test_a_station_with_no_reviewed_entry_is_not_chipped(self):
-        data, page = self._build(
-            "ATHY", "Athy", "<p>Level to platform 1<br>Lift to platform 2</p>"
-        )
+        data, page = self._build("ATHY", "Athy", "<p>Level to platform 1<br>Lift to platform 2</p>")
         self.assertEqual(data["stepfree"], [])
         self.assertNotIn("sfchip", page.split("</style>", 1)[-1])
 
@@ -710,13 +725,11 @@ class TestStepFreeChip(SiteModelCase):
         # The site names pages from the notice's station name and the snapshot
         # has its own. Re-deriving the slug sent Clondalkin and Hazelhatch to
         # pages that do not exist.
-        data, page = self._build(
-            "HZLCH", "Hazelhatch", "<p>Lift to platform 2</p>"
-        )
-        m = re.search(r'href="(https://github\.com/baz8080/lifts/issues/new[^"]*)"', page)
-        self.assertIsNotNone(m)
+        data, page = self._build("HZLCH", "Hazelhatch", "<p>Lift to platform 2</p>")
+        match = re.search(r'href="(https://github\.com/baz8080/lifts/issues/new[^"]*)"', page)
+        self.assertIsNotNone(match)
         query = urllib.parse.parse_qs(
-            urllib.parse.urlparse(html_mod.unescape(m.group(1))).query
+            urllib.parse.urlparse(html_mod.unescape(match.group(1))).query
         )
         self.assertEqual(query["title"], ["Station access: Hazelhatch"])
         self.assertIn(f"/s/{data['slugs']['HZLCH']}.html", query["body"][0])
@@ -790,10 +803,16 @@ class TestAccessLabels(SiteModelCase):
         self.poll(T0, [lift()])
         self.poll(T0 + timedelta(hours=1), [lift()])
         station = access_model.Station(
-            code="ATHY", name="Athy", slug="athy", latitude=None, longitude=None,
+            code="ATHY",
+            name="Athy",
+            slug="athy",
+            latitude=None,
+            longitude=None,
             platform_access="Lift to platform 2",
             ticket_office_access="Level from station entrance and concourse",
-            lift_platforms=frozenset({"2"}), claims_lift=True, denies_lift=False,
+            lift_platforms=frozenset({"2"}),
+            claims_lift=True,
+            denies_lift=False,
         )
         site = self.dir / "site"
         data = render.write(site, self.load(), NOW, self.until, snapshot.Facts({"ATHY": station}))
@@ -823,9 +842,16 @@ class TestTheOverlapGuard(SiteModelCase):
         prose = "<p>Lift or stairs to platforms 6 and 7</p>"
         lift_platforms, claims, denies = access_model.read_platform_access(prose)
         station = access_model.Station(
-            code="CNLLY", name="Dublin Connolly", slug="dublin-connolly", latitude=None,
-            longitude=None, platform_access=access_model.plain(prose), ticket_office_access="",
-            lift_platforms=lift_platforms, claims_lift=claims, denies_lift=denies,
+            code="CNLLY",
+            name="Dublin Connolly",
+            slug="dublin-connolly",
+            latitude=None,
+            longitude=None,
+            platform_access=access_model.plain(prose),
+            ticket_office_access="",
+            lift_platforms=lift_platforms,
+            claims_lift=claims,
+            denies_lift=denies,
         )
         return snapshot.Facts({"CNLLY": station})
 
@@ -911,10 +937,11 @@ class TestTheOverlapGuard(SiteModelCase):
         # poll, not by the instants touching: a lift whose close is dated to
         # that poll (one grace miss, or a grace of 1) had come down.
         from types import SimpleNamespace as row
-        h = NOW
-        zero = row(first_seen=h, end=h, ongoing=True)
-        up = row(first_seen=h - timedelta(days=1), end=h, ongoing=True)
-        closed = row(first_seen=h - timedelta(days=1), end=h, ongoing=False)
+
+        horizon = NOW
+        zero = row(first_seen=horizon, end=horizon, ongoing=True)
+        up = row(first_seen=horizon - timedelta(days=1), end=horizon, ongoing=True)
+        closed = row(first_seen=horizon - timedelta(days=1), end=horizon, ongoing=False)
         self.assertTrue(render._overlaps(zero, up))
         self.assertTrue(render._overlaps(up, zero))
         self.assertFalse(render._overlaps(zero, closed))
@@ -944,9 +971,16 @@ class TestTheOtherPlatformNote(SiteModelCase):
         prose = "<p>Level to platform 1<br>Lift to platform 2</p>"
         lift_platforms, claims, denies = access_model.read_platform_access(prose)
         station = access_model.Station(
-            code="ATHY", name="Athy", slug="athy", latitude=None, longitude=None,
-            platform_access=access_model.plain(prose), ticket_office_access="",
-            lift_platforms=lift_platforms, claims_lift=claims, denies_lift=denies,
+            code="ATHY",
+            name="Athy",
+            slug="athy",
+            latitude=None,
+            longitude=None,
+            platform_access=access_model.plain(prose),
+            ticket_office_access="",
+            lift_platforms=lift_platforms,
+            claims_lift=claims,
+            denies_lift=denies,
         )
         site = self.dir / "site"
         data = render.write(site, self.load(), NOW, self.until, snapshot.Facts({"ATHY": station}))

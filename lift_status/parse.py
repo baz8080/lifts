@@ -90,8 +90,10 @@ def identity_fields_valid(item) -> tuple[bool, str | None]:
         return False, "head is missing or not a non-empty string"
     if not isinstance(start, str) or not start.strip():
         return False, "start is missing or not a non-empty string"
-    if not isinstance(codes, list) or not codes or not all(
-        isinstance(c, str) and c.strip() for c in codes
+    if (
+        not isinstance(codes, list)
+        or not codes
+        or not all(isinstance(c, str) and c.strip() for c in codes)
     ):
         return False, "locationCodes is missing, empty, or not a list of strings"
     return True, None

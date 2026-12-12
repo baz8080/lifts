@@ -1,0 +1,4 @@
+# Formatting-only commits. GitHub reads this file; locally run
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# ruff format, first pass over every module
+5330653bd593048a1365c469dcf54def98ea92a3

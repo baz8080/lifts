@@ -88,26 +88,26 @@ class TestIdentityFieldsValid(unittest.TestCase):
 
 class TestDeriveIdentityKey(unittest.TestCase):
     def test_stable_across_location_code_reordering_and_case(self):
-        a = make_item(codes=["MHIDE", "DUBP"])
-        b = make_item(codes=["dubp", " mhide "])
-        self.assertEqual(parse.derive_identity_key(a), parse.derive_identity_key(b))
+        first = make_item(codes=["MHIDE", "DUBP"])
+        second = make_item(codes=["dubp", " mhide "])
+        self.assertEqual(parse.derive_identity_key(first), parse.derive_identity_key(second))
 
     def test_different_head_changes_the_key(self):
-        a = make_item(head="Station A - Lift out of order")
-        b = make_item(head="Station A - Lift working again soon")
-        self.assertNotEqual(parse.derive_identity_key(a), parse.derive_identity_key(b))
+        first = make_item(head="Station A - Lift out of order")
+        second = make_item(head="Station A - Lift working again soon")
+        self.assertNotEqual(parse.derive_identity_key(first), parse.derive_identity_key(second))
 
     def test_different_start_changes_the_key(self):
         # Documented limitation: a corrected start time looks like a new
         # message, not an edit to the existing one.
-        a = make_item(start="2026-01-01T00:00:00")
-        b = make_item(start="2026-01-01T00:05:00")
-        self.assertNotEqual(parse.derive_identity_key(a), parse.derive_identity_key(b))
+        first = make_item(start="2026-01-01T00:00:00")
+        second = make_item(start="2026-01-01T00:05:00")
+        self.assertNotEqual(parse.derive_identity_key(first), parse.derive_identity_key(second))
 
     def test_text_and_end_changes_do_not_change_the_key(self):
-        a = make_item(text="original text", end="2026-12-31T23:59:00")
-        b = make_item(text="updated text, different wording", end="2027-01-15T23:59:00")
-        self.assertEqual(parse.derive_identity_key(a), parse.derive_identity_key(b))
+        first = make_item(text="original text", end="2026-12-31T23:59:00")
+        second = make_item(text="updated text, different wording", end="2027-01-15T23:59:00")
+        self.assertEqual(parse.derive_identity_key(first), parse.derive_identity_key(second))
 
 
 class TestParseDublinDatetime(unittest.TestCase):
@@ -146,11 +146,11 @@ class TestParseDublinDatetime(unittest.TestCase):
 class TestNormalizeItem(unittest.TestCase):
     def test_round_trips_expected_fields(self):
         item = make_item()
-        n = parse.normalize_item(item)
-        self.assertEqual(n["head"], item["head"])
-        self.assertEqual(n["start_raw"], item["start"])
-        self.assertIsNotNone(n["start_utc"])
-        self.assertEqual(json.loads(n["location_codes"]), ["TEST"])
+        normalized = parse.normalize_item(item)
+        self.assertEqual(normalized["head"], item["head"])
+        self.assertEqual(normalized["start_raw"], item["start"])
+        self.assertIsNotNone(normalized["start_utc"])
+        self.assertEqual(json.loads(normalized["location_codes"]), ["TEST"])
 
 
 if __name__ == "__main__":

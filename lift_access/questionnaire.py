@@ -15,20 +15,20 @@ from . import model, nta, seed
 # The page-versus-feed disagreements `notes/station-access.md` records, so the
 # form asks the one person who can settle each.
 PAGE_DISCREPANCIES = {
-    "LMRKJ": "Irish Rail's page says only \"Level\", yet the station has had lift notices. "
-             "How many lifts are there, and what do they connect?",
+    "LMRKJ": 'Irish Rail\'s page says only "Level", yet the station has had lift notices. '
+    "How many lifts are there, and what do they connect?",
     "GSTNS": "Irish Rail's page names no lift outside the lift-call boilerplate, yet the "
-             "station has had lift notices. Where is the lift, and what does it serve?",
-    "RLUSK": "Irish Rail's page says \"Level access to platform 1\" and \"Lift and footbridge "
-             "to platform 1\", platform 1 twice, and a notice named platform 2. Which "
-             "platform does the lift serve?",
+    "station has had lift notices. Where is the lift, and what does it serve?",
+    "RLUSK": 'Irish Rail\'s page says "Level access to platform 1" and "Lift and footbridge '
+    'to platform 1", platform 1 twice, and a notice named platform 2. Which '
+    "platform does the lift serve?",
     "PTLSE": "Irish Rail's page puts the lift at platform 1 and a notice said platform 2. "
-             "Which is right?",
+    "Which is right?",
     "CRLOW": "Irish Rail's page puts the lift at platform 2 and a notice said platform 1. "
-             "Which is right?",
+    "Which is right?",
     "CNLLY": "Irish Rail's page never mentions an escalator on the way to the platforms, "
-             "yet the station has had escalator notices. Where are the escalators, and "
-             "what is beside each?",
+    "yet the station has had escalator notices. Where are the escalators, and "
+    "what is beside each?",
 }
 
 DEFINITIONS = """\
@@ -111,8 +111,10 @@ def render(station, notices=(), lines=None, snapshot_name=None):
     out.append("\n## How this site reads that page\n")
     serves = station.lift_platforms
     if model.ALL_PLATFORMS in serves:
-        out.append("- The page claims a lift without naming a platform, so the site reads "
-                   "it as serving every platform.\n")
+        out.append(
+            "- The page claims a lift without naming a platform, so the site reads "
+            "it as serving every platform.\n"
+        )
     elif serves:
         out.append(f"- A lift on the way to platform {model._join(sorted(serves))}.\n")
     elif station.denies_lift:
@@ -121,13 +123,13 @@ def render(station, notices=(), lines=None, snapshot_name=None):
         out.append("- No lift named.\n")
     level = model.step_free_platforms(station)
     for label, sentence in level:
-        out.append(f"- Platform {label} reached without a lift: \"{sentence}\".\n")
+        out.append(f'- Platform {label} reached without a lift: "{sentence}".\n')
     entrance = model.entrance_step_free(station)
     if entrance:
-        out.append(f"- A level or ramped way in: \"{entrance}\".\n")
+        out.append(f'- A level or ramped way in: "{entrance}".\n')
     entrance_lift = model.entrance_lift_sentence(station)
     if entrance_lift:
-        out.append(f"- A lift on the way in: \"{entrance_lift}\".\n")
+        out.append(f'- A lift on the way in: "{entrance_lift}".\n')
     out.append("\nIf any of that is wrong, which part, and what is true instead?\n")
 
     if station.code in PAGE_DISCREPANCIES:
@@ -145,8 +147,10 @@ def render(station, notices=(), lines=None, snapshot_name=None):
             )
         if station.code in nta.CONTEXT:
             page, text = nta.CONTEXT[station.code]
-            out.append(f"\nIts description of the station, written in 2024 (page {page}"
-                       f"; progress since: {nta.DELIVERY.get(station.code, 'not stated')}):\n\n")
+            out.append(
+                f"\nIts description of the station, written in 2024 (page {page}"
+                f"; progress since: {nta.DELIVERY.get(station.code, 'not stated')}):\n\n"
+            )
             out.append(f"> {text}\n\n")
             out.append("This was written in 2024. What has changed since?\n")
 
@@ -156,8 +160,7 @@ def render(station, notices=(), lines=None, snapshot_name=None):
             distinct.append((kind, head, text))
     if distinct:
         out.append("\n## Notices the feed has carried about this station\n")
-        out.append("For each one: which machine is this, and which two places does it "
-                   "connect?\n")
+        out.append("For each one: which machine is this, and which two places does it connect?\n")
         for kind, head, text in distinct:
             body = model.plain(text) or "(no text)"
             out.append(f"\n- **{head}** ({kind})\n  > {' '.join(body.split())}\n")

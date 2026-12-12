@@ -87,14 +87,11 @@ class StationPageCase(SiteModelCase):
 
 
 class SharedSubLineCase(StationPageCase):
-
     def test_the_page_renders_an_element_the_rule_can_match(self):
         """A rule with nothing to match is a rule that does not apply. The
         lookahead keeps the closing tag the `.chead`'s own, so a nested div
         could not fake the adjacency."""
-        self.assertRegex(
-            self.page, r'<div class="chead">(?:(?!</?div).)*</div>\s*<div class="sub"'
-        )
+        self.assertRegex(self.page, r'<div class="chead">(?:(?!</?div).)*</div>\s*<div class="sub"')
 
     def test_the_shared_values_win_on_that_page(self):
         css = _stylesheet(self.page)
@@ -124,8 +121,10 @@ class PairedBarsCase(StationPageCase):
     """
 
     # one station, both kinds, so the page under test carries the pair
-    notices = (lift(station="Dublin Pearse", code="PERSE"),
-               escalator(station="Dublin Pearse", code="PERSE"))
+    notices = (
+        lift(station="Dublin Pearse", code="PERSE"),
+        escalator(station="Dublin Pearse", code="PERSE"),
+    )
 
     def test_the_page_renders_the_pair_the_rule_matches(self):
         self.assertIn('<div class="bars labelled pair">', self.page)

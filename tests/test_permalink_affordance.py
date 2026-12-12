@@ -28,7 +28,7 @@ class PermalinkAffordanceCase(unittest.TestCase):
     def test_the_link_has_its_own_line_under_the_heading(self):
         """It used to trail the descriptive sentence with a "·", which made it
         the least prominent of the three once esb and uisce gained theirs."""
-        sub = SITE_HTML.index('\'<div class="sub">\'')
+        sub = SITE_HTML.index("'<div class=\"sub\">'")
         link = SITE_HTML.index("'<a href=\"s/' + D.slugs[code] + '.html\">")
         self.assertLess(sub, link)
         self.assertIn("newest first<br>", SITE_HTML)

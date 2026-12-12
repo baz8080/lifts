@@ -221,8 +221,8 @@ class TestTheRawLineDoesNotDependOnTheDatabase(PollTestCase):
 
 
 class TestACleanRunClosesTheRepeatWindow(PollTestCase):
-    def _clean(self, n):
-        for _ in range(n):
+    def _clean(self, count):
+        for _ in range(count):
             poll.run_poll(self.data_dir, client=FakeClient([(200, "[]")]))
 
     def test_consecutive_clean_runs_clear_the_marker_and_a_failed_one_restarts_them(self):

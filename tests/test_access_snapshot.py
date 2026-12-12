@@ -82,9 +82,7 @@ class WritingASnapshot(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "a.jsonl"
             path.write_text('{"code": "ATHY"}\n{"code": "CRL\n{"code": "THRLS"}\n')
-            self.assertEqual(
-                [r["code"] for r in fetch.load_records(path)], ["ATHY", "THRLS"]
-            )
+            self.assertEqual([r["code"] for r in fetch.load_records(path)], ["ATHY", "THRLS"])
 
 
 class APartialFetchIsRefused(unittest.TestCase):
@@ -170,8 +168,11 @@ class APartialFetchIsRefused(unittest.TestCase):
     def test_a_200_with_an_empty_body_counts_as_a_failure(self):
         # irishrail.ie answering with an empty payload is not a station with no
         # facts; snapshot.load skips empty bodies, so it would vanish silently.
-        original, fetch._get = fetch._get, lambda url, timeout=60: (
-            (200, json.dumps(PAYLOAD)) if url == fetch.INDEX_URL else (200, "")
+        original, fetch._get = (
+            fetch._get,
+            lambda url, timeout=60: (
+                (200, json.dumps(PAYLOAD)) if url == fetch.INDEX_URL else (200, "")
+            ),
         )
         delay, backoff = fetch.DELAY_SECONDS, fetch.BACKOFF_SECONDS
         fetch.DELAY_SECONDS = fetch.BACKOFF_SECONDS = 0
@@ -264,10 +265,13 @@ class APayloadThatCannotBeReadIsNotAFetchedStation(unittest.TestCase):
     """
 
     def _fetch(self, body_for):
-        original, fetch._get = fetch._get, lambda url, timeout=60: (
-            (200, json.dumps(PAYLOAD))
-            if url == fetch.INDEX_URL
-            else (200, body_for(url.rsplit("/", 2)[-2]))
+        original, fetch._get = (
+            fetch._get,
+            lambda url, timeout=60: (
+                (200, json.dumps(PAYLOAD))
+                if url == fetch.INDEX_URL
+                else (200, body_for(url.rsplit("/", 2)[-2]))
+            ),
         )
         delay, backoff = fetch.DELAY_SECONDS, fetch.BACKOFF_SECONDS
         fetch.DELAY_SECONDS = fetch.BACKOFF_SECONDS = 0
@@ -318,10 +322,12 @@ class ASnapshotThatShrinksOnReadSaysSo(unittest.TestCase):
     def test_it_counts_what_it_could_not_read(self):
         unreadable = list(PAYLOAD)
         unreadable[2] = {"stationDetail/athy-en-ie": 3}
-        facts = self._load([
-            {"slug": "athy", "http_status": 200, "body": json.dumps(PAYLOAD)},
-            {"slug": "carlow", "http_status": 200, "body": json.dumps(unreadable)},
-        ])
+        facts = self._load(
+            [
+                {"slug": "athy", "http_status": 200, "body": json.dumps(PAYLOAD)},
+                {"slug": "carlow", "http_status": 200, "body": json.dumps(unreadable)},
+            ]
+        )
         self.assertEqual(len(facts.stations), 1)
         self.assertEqual(facts.dropped, 1)
 
