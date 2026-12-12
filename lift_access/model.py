@@ -506,22 +506,6 @@ def _escalator_platform_leg(parts, station, named, overlapped, lift_listed_too):
     # puts there, the level line it disagrees with, or that it has
     # neither. `covered` is what the first two accounted for.
     covered = set(level_platforms)
-    _escalator_lift_on_leg(
-        parts, named, lift, level_platforms, covered, overlapped, lift_listed_too
-    )
-    if level:
-        at = _platform_phrase(tuple(p for p, _ in level))
-        it = "it" if len(level) == 1 else "them"
-        parts.append(
-            f"Irish Rail's page calls {at} level: {_quoted(s for _, s in level)}, "
-            f"so the notice and the page disagree about {it}."
-        )
-    _escalator_nothing_else(parts, station, named, covered)
-
-
-def _escalator_lift_on_leg(
-    parts, named, lift, level_platforms, covered, overlapped, lift_listed_too
-):
     if lift:
         # Phrased from the platforms the quoted sentence names, not the
         # notice's: Athy's "Lift to platform 2" beside a notice naming 1
@@ -539,9 +523,17 @@ def _escalator_lift_on_leg(
                 f"Irish Rail's page puts a lift on the way to {_platform_phrase(at)} "
                 "as well" + (overlapped if lift_listed_too else f': "{lift}".')
             )
+    if level:
+        at = _platform_phrase(tuple(p for p, _ in level))
+        it = "it" if len(level) == 1 else "them"
+        parts.append(
+            f"Irish Rail's page calls {at} level: {_quoted(s for _, s in level)}, "
+            f"so the notice and the page disagree about {it}."
+        )
+    _escalator_silent_platforms(parts, station, named, covered)
 
 
-def _escalator_nothing_else(parts, station, named, covered):
+def _escalator_silent_platforms(parts, station, named, covered):
     silent = tuple(p for p in named if p not in covered)
     if silent or (not named and len(parts) == 1):
         where = _platform_phrase(silent)
@@ -723,10 +715,10 @@ def _verdict(station, kind, text, leg, lift_listed_too):
             "platforms this one serves is not recorded.",
         )
 
-    return _lift_verdict(station, named)
+    return _platform_lift_verdict(station, named)
 
 
-def _lift_verdict(station, named):
+def _platform_lift_verdict(station, named):
     serves = station.lift_platforms
     platforms = named or (() if ALL_PLATFORMS in serves else tuple(sorted(serves)))
 
@@ -763,10 +755,10 @@ def _lift_verdict(station, named):
         else ""
     )
 
-    return _lost_verdict(station, serves, platforms, served, unlisted_note)
+    return _served_verdict(station, serves, platforms, served, unlisted_note)
 
 
-def _lost_verdict(station, serves, platforms, served, unlisted_note):
+def _served_verdict(station, serves, platforms, served, unlisted_note):
     lost = [p for p in served if not _alternative(station, p)]
     if not lost:
         quoted = STEP_FREE_ALTERNATIVES[(station.code, served[0])]
@@ -779,7 +771,7 @@ def _lost_verdict(station, serves, platforms, served, unlisted_note):
     # A reviewed entry whose sentence has gone off the page forfeits *its* own
     # platform and no others. Cork has entries for 5A, 5B and 6: a reworded page
     # must not take platform 7 down with them when 7 has no entry, is lift-served
-    # and is plainly lost. Same partition as `unlisted` above.
+    # and is plainly lost. Same partition as `unlisted` in `_platform_lift_verdict`.
     stale = [p for p in lost if (station.code, p) in STEP_FREE_ALTERNATIVES]
     plain_loss = [p for p in lost if (station.code, p) not in STEP_FREE_ALTERNATIVES]
     stale_note = (
