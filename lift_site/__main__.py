@@ -29,7 +29,7 @@ def _parse_now(value):
     return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
 
 
-def main(argv=None) -> int:
+def _parse_args(argv):
     parser = argparse.ArgumentParser(
         prog="lift_site", description="Build the static Irish Rail lift-outage status site."
     )
@@ -45,6 +45,80 @@ def main(argv=None) -> int:
         help="override the build clock, as an ISO UTC timestamp (for reproducible builds)",
     )
     args = parser.parse_args(argv)
+    return args
+
+
+def _report_sources(args, outages, data, facts):
+    print(f"built {args.out} from {len(outages)} outages across {len(data['stations'])} stations")
+    if data["network"]:
+        network = data["network"]
+        print(
+            f"  station facts: {network['stations']} stations, {network['with_lift']} with a lift"
+        )
+        if facts.dropped:
+            print(
+                f"  WARNING: {facts.dropped} record(s) in {facts.path.name} read back as no "
+                "station, so they are published as unknown and are out of the denominator",
+                file=sys.stderr,
+            )
+    else:
+        print(
+            "  no station snapshot; the site says nothing about what a station has", file=sys.stderr
+        )
+
+
+def _report_horizon(data, now, until):
+    # The horizon, not the clock: everything measured stops here, and a gap
+    # between the two is a collector that has stopped rather than a quiet week.
+    lag = now - until
+    print(f"  data covers up to {until:%Y-%m-%d %H:%M}Z ({lag.total_seconds() / 3600:.1f}h behind)")
+    if data["stale"]:
+        print(
+            "  WARNING: the collected data is stale; days past the horizon "
+            "are published as no-data",
+            file=sys.stderr,
+        )
+    current = data["current"]
+    print(
+        f"  listed at the horizon: {current['lifts']} lift and "
+        f"{current['escalators']} escalator notice(s) "
+        f"across {current['stations']} station(s)"
+    )
+
+
+def _report_budget(args):
+    total, report = render.size_report(args.out)
+    print(report)
+    if total > render.BUDGET_BYTES:
+        print(
+            f"  WARNING: initial load is over the {render.BUDGET_BYTES // 1024} KB budget",
+            file=sys.stderr,
+        )
+
+
+def _warn_silently_wrong(db_path, until):
+    # Neither stops the build: the page is still right about what it shows.
+    # Both name something it is silently wrong about, which is worse.
+    missed = model.unclassified_mentions(db_path)
+    if missed:
+        print(
+            f"  WARNING: {len(missed)} notice(s) mention a lift or escalator and are not on "
+            "the site. Read them; widen model.KIND_PATTERNS if they belong:",
+            file=sys.stderr,
+        )
+        for head, text in missed[:10]:
+            print(f"    {head!r}: {(text or '')[:100]!r}", file=sys.stderr)
+    thin = model.thin_days(db_path, until)
+    if thin:
+        print(
+            f"  WARNING: {len(thin)} day(s) with under {model.FULL_DAY_RUNS} successful polls, "
+            "painted like full days: " + ", ".join(f"{day} ({runs})" for day, runs in thin),
+            file=sys.stderr,
+        )
+
+
+def main(argv=None) -> int:
+    args = _parse_args(argv)
 
     db_path = Path(args.data_dir) / DB_FILENAME
     if not db_path.exists():
@@ -67,63 +141,10 @@ def main(argv=None) -> int:
     facts = snapshot.load(args.data_dir)
     data = render.write(args.out, outages, now, until, facts)
 
-    print(f"built {args.out} from {len(outages)} outages across {len(data['stations'])} stations")
-    if data["network"]:
-        network = data["network"]
-        print(
-            f"  station facts: {network['stations']} stations, {network['with_lift']} with a lift"
-        )
-        if facts.dropped:
-            print(
-                f"  WARNING: {facts.dropped} record(s) in {facts.path.name} read back as no "
-                "station, so they are published as unknown and are out of the denominator",
-                file=sys.stderr,
-            )
-    else:
-        print(
-            "  no station snapshot; the site says nothing about what a station has", file=sys.stderr
-        )
-    # The horizon, not the clock: everything measured stops here, and a gap
-    # between the two is a collector that has stopped rather than a quiet week.
-    lag = now - until
-    print(f"  data covers up to {until:%Y-%m-%d %H:%M}Z ({lag.total_seconds() / 3600:.1f}h behind)")
-    if data["stale"]:
-        print(
-            "  WARNING: the collected data is stale; days past the horizon "
-            "are published as no-data",
-            file=sys.stderr,
-        )
-    current = data["current"]
-    print(
-        f"  listed at the horizon: {current['lifts']} lift and "
-        f"{current['escalators']} escalator notice(s) "
-        f"across {current['stations']} station(s)"
-    )
-    total, report = render.size_report(args.out)
-    print(report)
-    if total > render.BUDGET_BYTES:
-        print(
-            f"  WARNING: initial load is over the {render.BUDGET_BYTES // 1024} KB budget",
-            file=sys.stderr,
-        )
-    # Neither stops the build: the page is still right about what it shows.
-    # Both name something it is silently wrong about, which is worse.
-    missed = model.unclassified_mentions(db_path)
-    if missed:
-        print(
-            f"  WARNING: {len(missed)} notice(s) mention a lift or escalator and are not on "
-            "the site. Read them; widen model.KIND_PATTERNS if they belong:",
-            file=sys.stderr,
-        )
-        for head, text in missed[:10]:
-            print(f"    {head!r}: {(text or '')[:100]!r}", file=sys.stderr)
-    thin = model.thin_days(db_path, until)
-    if thin:
-        print(
-            f"  WARNING: {len(thin)} day(s) with under {model.FULL_DAY_RUNS} successful polls, "
-            "painted like full days: " + ", ".join(f"{day} ({runs})" for day, runs in thin),
-            file=sys.stderr,
-        )
+    _report_sources(args, outages, data, facts)
+    _report_horizon(data, now, until)
+    _report_budget(args)
+    _warn_silently_wrong(db_path, until)
     return 0
 
 
