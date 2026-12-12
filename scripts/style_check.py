@@ -27,7 +27,8 @@ ISSUE_REFERENCE = re.compile(
 DATE = re.compile(
     r"\b20\d\d-\d\d(?:-\d\d)?\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\s+20\d\d\b"
 )
-PERSON = re.compile(r"@[A-Za-z][\w-]+|\bby [A-Z][a-z]+\b|\b[A-Z][a-z]+ (?:said|asked|wanted)\b")
+# Only a handle: "by Pearse" and "Irish Rail said" are stations and the operator.
+PERSON = re.compile(r"@[A-Za-z][\w-]+")
 
 
 class CouldNotLook(Exception):
@@ -45,7 +46,9 @@ class Finding:
 
 
 def git(*args, cwd=None):
-    result = subprocess.run(["git", *args], capture_output=True, text=True, cwd=cwd)
+    result = subprocess.run(
+        ["git", "-c", "core.quotePath=false", *args], capture_output=True, text=True, cwd=cwd
+    )
     if result.returncode != 0:
         raise CouldNotLook(f"git {' '.join(args)}: {result.stderr.strip()}")
     return result.stdout
@@ -70,15 +73,30 @@ def changed_lines(base, cwd=None):
     """{path: set of line numbers} added or changed since base, working tree included."""
     changed: dict[str, set[int]] = {}
     path = None
-    for line in git("diff", "-U0", "--no-color", base, "--", "*.py", cwd=cwd).splitlines():
+    # Fixed prefixes and no external tool: diff.noprefix, diff.mnemonicPrefix and
+    # diff.external would otherwise reshape the headers and pass every file unread.
+    diff = git(
+        "diff",
+        "--no-ext-diff",
+        "--src-prefix=a/",
+        "--dst-prefix=b/",
+        "-U0",
+        "--no-color",
+        base,
+        "--",
+        "*.py",
+        cwd=cwd,
+    )
+    for line in diff.splitlines():
         if line.startswith("+++ "):
-            path = line[6:] if line.startswith("+++ b/") else None
+            # git ends the header with a tab when the name has a space in it
+            path = line[6:].rstrip("\t") if line.startswith("+++ b/") else None
         elif path and (match := HUNK.match(line)):
             start, count = int(match[1]), int(match[2] or 1)
             changed.setdefault(path, set()).update(range(start, start + count))
-    untracked = git("ls-files", "--others", "--exclude-standard", "--", "*.py", cwd=cwd)
+    untracked = git("ls-files", "-z", "--others", "--exclude-standard", "--", "*.py", cwd=cwd)
     root = Path(cwd or ".")
-    for name in untracked.splitlines():
+    for name in filter(None, untracked.split("\0")):
         line_count = len((root / name).read_text().splitlines())
         changed[name] = set(range(1, line_count + 1))
     return {name: lines for name, lines in changed.items() if lines}

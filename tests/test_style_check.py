@@ -8,6 +8,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "style_check.py"
 spec = importlib.util.spec_from_file_location("style_check", SCRIPT)
@@ -78,6 +79,32 @@ class TestChangedLinesOnly(RepositoryCase):
         self.write("new.py", "def f(a):\n    return a\n")
         self.assertEqual(self.findings(), [(1, "one-letter name 'a' in a parameter")])
 
+    def test_diff_settings_in_the_user_config_do_not_hide_changes(self):
+        self.write("module.py", "total = 1\n")
+        self.commit()
+        self.write("module.py", "total = 1\nx = 2\n")
+        for setting in ("diff.mnemonicPrefix", "diff.noprefix"):
+            config = {
+                "GIT_CONFIG_COUNT": "1",
+                "GIT_CONFIG_KEY_0": setting,
+                "GIT_CONFIG_VALUE_0": "true",
+            }
+            with self.subTest(setting=setting), mock.patch.dict(os.environ, config):
+                self.assertEqual(self.findings(), [(2, "one-letter name 'x' in an assignment")])
+
+    def test_names_with_spaces_and_accents_are_read(self):
+        self.write("a module.py", "total = 1\n")
+        self.write("dún.py", "total = 1\n")
+        self.commit()
+        self.write("a module.py", "total = 1\nx = 2\n")
+        self.write("dún.py", "total = 1\ny = 2\n")
+        self.write("új.py", "z = 3\n")
+        paths = [
+            finding.path
+            for finding in style_check.check(style_check.default_base(cwd=self.root), cwd=self.root)
+        ]
+        self.assertEqual(sorted(paths), ["a module.py", "dún.py", "új.py"])
+
     def test_a_base_that_does_not_exist_cannot_be_looked_at(self):
         with self.assertRaises(style_check.CouldNotLook):
             style_check.check("no-such-ref", cwd=self.root)
@@ -141,8 +168,12 @@ class TestComments(unittest.TestCase):
             with self.subTest(comment=comment):
                 self.assertEqual(len(self.messages(comment + "\n")), 1)
 
-    def test_a_person_beside_a_date_is_refused(self):
-        self.assertEqual(len(self.messages("# changed by Sam on 2026-08-29\n")), 1)
+    def test_a_handle_beside_a_date_is_refused(self):
+        self.assertEqual(len(self.messages("# asked for by @someone on 2026-08-29\n")), 1)
+
+    def test_a_station_or_the_operator_beside_a_date_is_not_a_person(self):
+        self.assertEqual(self.messages("# reworded by Irish Rail on 2026-09-14\n"), [])
+        self.assertEqual(self.messages("# split by Pearse in August 2026\n"), [])
 
     def test_a_date_alone_and_a_colour_are_fine(self):
         self.assertEqual(self.messages("# the first poll landed on 2026-08-08\n"), [])

@@ -8,7 +8,7 @@ covers the rest.
 ## Rules
 
 1. **Names say what a thing is.** No one-letter names, except:
-   - a one-line comprehension or lambda, like `[o.code for o in outages]`;
+   - a one-line comprehension, like `[o.code for o in outages]`, or a lambda;
    - an `i`, `j` or `k` loop counter.
 
    Everywhere else, `o` is `outage`, `g` is `graph` and `e` is `error`. Two-letter
@@ -43,10 +43,12 @@ offer the rest of the file as its own change.
 `scripts/style_check.py` reads only the lines a branch adds or changes, against
 `HEAD^1` in CI and against the merge-base with `main` locally. It refuses:
 
-- one-letter names in assignments, parameters, `for` targets, `with` targets
-  and `except` clauses (the exceptions under rule 1 still apply);
+- one-letter names in assignments, parameters, `for` targets, `with` targets,
+  `except` clauses and import aliases (the exceptions under rule 1 still apply);
 - comprehensions that span more than one line and bind a one-letter name;
-- comments that cite an issue or PR number, or name a person beside a date.
+- comments that cite an issue or PR number, or tag a person (`@name`) beside a
+  date. A name in plain words is not refused: to a regex, a station such as
+  "by Pearse" looks the same as a person.
 
 It exits 1 on findings and 2 when it could not look. A renamed line counts as a
 changed line, so renaming a name means renaming every use of it.

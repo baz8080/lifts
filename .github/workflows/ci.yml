@@ -39,6 +39,9 @@ jobs:
       - name: Format
         run: uv run ruff format --check
 
+      # On a PR, HEAD^1 is the base tip. On a push to main it is the previous
+      # commit, so a fast-forward of several is checked only at its last; the
+      # PR run already covered the rest.
       - name: Style of the changed lines
         run: python3 scripts/style_check.py --base HEAD^1
 
