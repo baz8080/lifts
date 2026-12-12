@@ -71,7 +71,7 @@ class TestWriteRaw(StoreTestCase):
         with path.open("a", encoding="utf-8") as log_file:
             log_file.write('{"body": "[{\\"head')
         append_raw(self.data_dir, "run-3", "2026-08-08T13:00:00Z", 200, "[]", None)
-        replayed = [row["run_uuid"] for row in self.store.iter_raw_lines()]
+        replayed = [run["run_uuid"] for run in self.store.iter_raw_lines()]
         self.assertEqual(replayed, ["run-1", "run-3"])
         self.assertEqual(self.store.raw_decode_errors, 1)
 

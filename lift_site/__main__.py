@@ -121,7 +121,7 @@ def main(argv=None) -> int:
     if thin:
         print(
             f"  WARNING: {len(thin)} day(s) with under {model.FULL_DAY_RUNS} successful polls, "
-            "painted like full days: " + ", ".join(f"{d} ({network})" for d, network in thin),
+            "painted like full days: " + ", ".join(f"{day} ({runs})" for day, runs in thin),
             file=sys.stderr,
         )
     return 0

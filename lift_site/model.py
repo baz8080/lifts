@@ -396,7 +396,7 @@ def partial_days(until):
     what was seen; these dates let the page say the day was short.
     """
     days = {_local(COLLECTION_START).date(), _local(until - timedelta(microseconds=1)).date()}
-    return sorted(day_of_month.isoformat() for day_of_month in days)
+    return sorted(day.isoformat() for day in days)
 
 
 def observed_window(year_month, until):
