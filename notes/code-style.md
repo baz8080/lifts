@@ -40,7 +40,7 @@ offer the rest of the file as its own change.
 
 ## The check
 
-`scripts/style-check.py` reads only the lines a branch adds or changes, against
+`scripts/style_check.py` reads only the lines a branch adds or changes, against
 `HEAD^1` in CI and against the merge-base with `main` locally. It refuses:
 
 - one-letter names in assignments, parameters, `for` targets, `with` targets

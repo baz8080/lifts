@@ -20,6 +20,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The style check compares the PR merge with its first parent.
+          fetch-depth: 2
 
       - uses: astral-sh/setup-uv@v10.0.1
         with:
@@ -35,6 +38,9 @@ jobs:
 
       - name: Format
         run: uv run ruff format --check
+
+      - name: Style of the changed lines
+        run: python3 scripts/style_check.py --base HEAD^1
 
       # The house dash is a spaced hyphen. Cheap to check, and it was an
       # unwritten rule for long enough to be worth writing down twice.

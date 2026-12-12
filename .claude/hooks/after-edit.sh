@@ -10,3 +10,9 @@ esac
 [ -f "$file" ] || exit 0
 cd "$CLAUDE_PROJECT_DIR"
 uv run --quiet --group dev ruff format --quiet "$file"
+
+# Exit 2 hands the findings back to Claude; 0 and "could not look" stay quiet.
+if ! findings=$(python3 scripts/style_check.py "$file" 2>/dev/null); then
+  [ -n "$findings" ] && { echo "$findings" >&2; echo "see notes/code-style.md" >&2; exit 2; }
+fi
+exit 0
