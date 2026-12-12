@@ -6,12 +6,12 @@ import unittest
 from pathlib import Path
 
 from lift_status.store import Store, append_raw, utc_now_iso
-from tests.helpers import make_item
+from tests.helpers import QuietTestCase, make_item
 
 _run_counter = itertools.count()
 
 
-class StoreTestCase(unittest.TestCase):
+class StoreTestCase(QuietTestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.data_dir = Path(self._tmp.name)

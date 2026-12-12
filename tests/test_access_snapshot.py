@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 from lift_access import fetch, snapshot
+from tests.helpers import QuietTestCase
 
 # A Nuxt payload in miniature: slot 2 is the cache-key map, and every value is
 # an index into the flat list rather than the thing itself.
@@ -215,7 +216,7 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class AnIndexThatNamesNoStationIsRefused(unittest.TestCase):
+class AnIndexThatNamesNoStationIsRefused(QuietTestCase):
     """The partial-fetch guard counts failures, and this produces none.
 
     `station_slugs` keys off `kontentStations`, a CMS internal nobody promised to

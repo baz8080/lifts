@@ -10,10 +10,10 @@ from unittest import mock
 from lift_status import alert, poll
 from lift_status.client import AuthError, TransientError
 from lift_status.store import Store, utc_now_iso
-from tests.helpers import FakeClient, make_item
+from tests.helpers import FakeClient, QuietTestCase, make_item
 
 
-class PollTestCase(unittest.TestCase):
+class PollTestCase(QuietTestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.data_dir = Path(self._tmp.name)

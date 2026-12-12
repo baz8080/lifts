@@ -15,7 +15,7 @@ from pathlib import Path
 from lift_status import poll
 from lift_status.client import AuthError
 from lift_status.store import Store, append_raw
-from tests.helpers import FakeClient, make_item
+from tests.helpers import FakeClient, QuietTestCase, make_item
 
 STATION_A = make_item(head="Station A - Lift out of order", codes=["AAA"])
 STATION_B = make_item(head="Station B - Lift out of order", codes=["BBB"])
@@ -47,7 +47,7 @@ def _snapshot(data_dir) -> dict:
     return {"messages": messages, "runs": runs, "unidentifiable": unidentifiable}
 
 
-class TestRebuildRoundTrip(unittest.TestCase):
+class TestRebuildRoundTrip(QuietTestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.data_dir = Path(self._tmp.name)
