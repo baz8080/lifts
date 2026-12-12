@@ -25,8 +25,8 @@ def _parse_now(value):
     text = value.strip()
     if text.endswith(("Z", "z")):
         text = text[:-1] + "+00:00"
-    dt = datetime.fromisoformat(text)
-    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+    parsed = datetime.fromisoformat(text)
+    return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
 
 
 def main(argv=None) -> int:
@@ -69,8 +69,10 @@ def main(argv=None) -> int:
 
     print(f"built {args.out} from {len(outages)} outages across {len(data['stations'])} stations")
     if data["network"]:
-        n = data["network"]
-        print(f"  station facts: {n['stations']} stations, {n['with_lift']} with a lift")
+        network = data["network"]
+        print(
+            f"  station facts: {network['stations']} stations, {network['with_lift']} with a lift"
+        )
         if facts.dropped:
             print(
                 f"  WARNING: {facts.dropped} record(s) in {facts.path.name} read back as no "
@@ -91,10 +93,11 @@ def main(argv=None) -> int:
             "are published as no-data",
             file=sys.stderr,
         )
-    c = data["current"]
+    current = data["current"]
     print(
-        f"  listed at the horizon: {c['lifts']} lift and {c['escalators']} escalator notice(s) "
-        f"across {c['stations']} station(s)"
+        f"  listed at the horizon: {current['lifts']} lift and "
+        f"{current['escalators']} escalator notice(s) "
+        f"across {current['stations']} station(s)"
     )
     total, report = render.size_report(args.out)
     print(report)
@@ -118,7 +121,7 @@ def main(argv=None) -> int:
     if thin:
         print(
             f"  WARNING: {len(thin)} day(s) with under {model.FULL_DAY_RUNS} successful polls, "
-            "painted like full days: " + ", ".join(f"{d} ({n})" for d, n in thin),
+            "painted like full days: " + ", ".join(f"{d} ({network})" for d, network in thin),
             file=sys.stderr,
         )
     return 0

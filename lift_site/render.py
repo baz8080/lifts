@@ -77,7 +77,7 @@ _stamp = statusui.stamp
 _days = statusui.days
 
 
-def _short(dt):
+def _short(instant):
     """An instant as the page shows it: Dublin wall-clock, to the minute.
 
     Rendered, never computed on, so minutes are enough - and local rather than
@@ -86,18 +86,18 @@ def _short(dt):
     date would misreport their claim. The build and horizon stamps stay UTC
     and say so.
     """
-    return dt.astimezone(DUBLIN).strftime("%Y-%m-%dT%H:%M") if dt else None
+    return instant.astimezone(DUBLIN).strftime("%Y-%m-%dT%H:%M") if instant else None
 
 
 def station_slugs(stations):
     """{code: slug}, made unique should two stations ever share a name."""
     slugs, taken = {}, set()
     for code, name in stations.items():
-        s = slug(name) or code.lower()
-        if s in taken:
-            s = f"{s}-{code.lower()}"
-        taken.add(s)
-        slugs[code] = s
+        candidate = slug(name) or code.lower()
+        if candidate in taken:
+            candidate = f"{candidate}-{code.lower()}"
+        taken.add(candidate)
+        slugs[code] = candidate
     return slugs
 
 
@@ -115,8 +115,8 @@ def build(outages, now, until, facts=None):
     slugs = station_slugs(stations)
 
     by_station = defaultdict(list)
-    for o in outages:
-        by_station[o.code].append(o)
+    for outage in outages:
+        by_station[outage.code].append(outage)
 
     # A station-month is stored only when something was listed. A quiet month
     # looks the same for every station, so its bar is stored once, under
@@ -125,44 +125,44 @@ def build(outages, now, until, facts=None):
     stats = {}
     for code, rows in by_station.items():
         per_month = {}
-        for ym in months:
-            s = model.station_month(rows, ym, now, until)
-            if s["faults"] or s["planned"]:
+        for year_month in months:
+            station_month = model.station_month(rows, year_month, now, until)
+            if station_month["faults"] or station_month["planned"]:
                 # Five fields, and no more, plus the escalator bar in the
                 # months that had one: the page reads m[0]..m[5], and every
                 # byte here is in the initial load for every station. m[3] is
                 # the kinds listed at the horizon (NOW_KIND), 0 when none.
-                per_month[ym] = [
-                    s["cells"],
-                    s["faults"],
-                    s["planned"],
-                    s["now"],
-                    s["avail"],
+                per_month[year_month] = [
+                    station_month["cells"],
+                    station_month["faults"],
+                    station_month["planned"],
+                    station_month["now"],
+                    station_month["avail"],
                 ]
-                if s["esc_cells"]:
-                    per_month[ym].append(s["esc_cells"])
+                if station_month["esc_cells"]:
+                    per_month[year_month].append(station_month["esc_cells"])
         stats[code] = per_month
 
     blank, national = {}, {}
-    for ym in months:
-        blank[ym] = model.station_month([], ym, now, until)["cells"]
-        n = model.national_month(outages, ym, now, until)
-        national[ym] = [
-            n["stations"],
-            n["outages"],
-            n["faults"],
-            n["planned"],
-            n["avail"],
-            n["ongoing"],
+    for year_month in months:
+        blank[year_month] = model.station_month([], year_month, now, until)["cells"]
+        national_month = model.national_month(outages, year_month, now, until)
+        national[year_month] = [
+            national_month["stations"],
+            national_month["outages"],
+            national_month["faults"],
+            national_month["planned"],
+            national_month["avail"],
+            national_month["ongoing"],
         ]
 
     # What is listed at the horizon, for the banner: the state of the network
     # the last time anyone looked, which is not the same as the build clock.
-    live = [o for o in outages if o.ongoing]
+    live = [outage for outage in outages if outage.ongoing]
     current = {
-        "stations": len({o.code for o in live}),
-        "lifts": sum(1 for o in live if o.kind == "lift"),
-        "escalators": sum(1 for o in live if o.kind == "escalator"),
+        "stations": len({outage.code for outage in live}),
+        "lifts": sum(1 for outage in live if outage.kind == "lift"),
+        "escalators": sum(1 for outage in live if outage.kind == "escalator"),
     }
 
     # Hand-reviewed in lift_access, never inferred from the prose.
@@ -219,12 +219,12 @@ def build(outages, now, until, facts=None):
         "grades": GRADE_SPANS,
         # The band table travels with the payload so the app derives a letter
         # the same way the static pages do, from the one table in the model.
-        "bands": [list(b) for b in model.GRADE_BANDS],
+        "bands": [list(second) for second in model.GRADE_BANDS],
     }
     return data, by_station, months
 
 
-def case_record(o, facts=None, lift_listed_too=False):
+def case_record(outage, facts=None, lift_listed_too=False):
     """One outage, as compact as it can be while staying readable in the file.
 
     The two durations are computed here, from the offset-aware instants, and
@@ -238,39 +238,39 @@ def case_record(o, facts=None, lift_listed_too=False):
     it and both pages print it.
     """
     lead = None
-    if o.start.astimezone(DUBLIN).date() < o.first_seen.astimezone(DUBLIN).date():
-        lead = (o.first_seen - o.start).days
+    if outage.start.astimezone(DUBLIN).date() < outage.first_seen.astimezone(DUBLIN).date():
+        lead = (outage.first_seen - outage.start).days
     # Irish Rail's end date is a placeholder near the end of the year on nearly
     # every notice, and the notice coming down is the completion signal. It is
     # worth showing while the works are still listed and misleading afterwards.
-    listed_end = _short(o.listed_end) if o.ongoing else None
+    listed_end = _short(outage.listed_end) if outage.ongoing else None
     return [
-        o.id,
-        o.kind,
-        1 if o.planned else 0,
-        _short(o.first_seen),
-        _short(o.end),
-        1 if o.ongoing else 0,
-        _short(o.start),
+        outage.id,
+        outage.kind,
+        1 if outage.planned else 0,
+        _short(outage.first_seen),
+        _short(outage.end),
+        1 if outage.ongoing else 0,
+        _short(outage.start),
         listed_end,
-        o.head,
-        o.text or "",
-        [[_short(when), head, text or ""] for when, head, text in o.updates],
-        round((o.end - o.first_seen).total_seconds() / 3600.0, 4),
+        outage.head,
+        outage.text or "",
+        [[_short(when), head, text or ""] for when, head, text in outage.updates],
+        round((outage.end - outage.first_seen).total_seconds() / 3600.0, 4),
         lead,
-        _access(o, facts, lift_listed_too),
+        _access(outage, facts, lift_listed_too),
     ]
 
 
-def _access(o, facts, lift_listed_too=False):
+def _access(outage, facts, lift_listed_too=False):
     """[state, sentence] for one outage, or None when no snapshot is loaded."""
     if not facts:
         return None
-    result = facts.verdict(o.code, o.kind, o.text, lift_listed_too)
+    result = facts.verdict(outage.code, outage.kind, outage.text, lift_listed_too)
     return [result.state, result.detail]
 
 
-def _overlaps(a, b):
+def _overlaps(first, second):
     """Were the two listed at the same time?
 
     Half-open, or both still listed: a notice first seen at the last poll is
@@ -278,15 +278,19 @@ def _overlaps(a, b):
     thing that puts it beside another notice is that both were up at that
     poll. A lift whose close is dated to that poll was not.
     """
-    return (a.first_seen < b.end and b.first_seen < a.end) or (a.ongoing and b.ongoing)
+    return (first.first_seen < second.end and second.first_seen < first.end) or (
+        first.ongoing and second.ongoing
+    )
 
 
-def lift_listed_too(o, outages):
+def lift_listed_too(outage, outages):
     """Did a lift notice at this station overlap this outage?
 
     Station-wide rather than per platform: coarser only withholds a claim.
     """
-    return o.kind == "escalator" and any(x.kind == "lift" and _overlaps(x, o) for x in outages)
+    return outage.kind == "escalator" and any(
+        other.kind == "lift" and _overlaps(other, outage) for other in outages
+    )
 
 
 def case_records(by_station, facts=None):
@@ -299,9 +303,9 @@ def case_records(by_station, facts=None):
     Connolly.
     """
     return {
-        o.id: case_record(o, facts, lift_listed_too(o, rows))
+        outage.id: case_record(outage, facts, lift_listed_too(outage, rows))
         for rows in by_station.values()
-        for o in rows
+        for outage in rows
     }
 
 
@@ -313,24 +317,24 @@ def shard(outages, months, until, facts=None, records=None):
     under a month and match the headline. `records` is `case_records`' cache;
     a caller with one station's list may leave it to be built here.
     """
-    windows = [(ym,) + model.observed_window(ym, until) for ym in months]
+    windows = [(year_month,) + model.observed_window(year_month, until) for year_month in months]
     if records is None:
         records = case_records({"": list(outages)}, facts)
     by_month = defaultdict(list)
-    for o in sorted(outages, key=lambda o: (o.first_seen, o.id), reverse=True):
-        for ym, lo, hi in windows:
-            if model.listed_in(o, lo, hi):
-                by_month[ym].append(records[o.id])
+    for outage in sorted(outages, key=lambda outage: (outage.first_seen, outage.id), reverse=True):
+        for year_month, lo, hi in windows:
+            if model.listed_in(outage, lo, hi):
+                by_month[year_month].append(records[outage.id])
     return by_month
 
 
-def _when(ts):
+def _when(instant):
     # starts can be a year old, so every instant carries its year
-    return statusui.when(ts, year=True)
+    return statusui.when(instant, year=True)
 
 
-def _hours(h):
-    return statusui.hours(h, _days)
+def _hours(hours):
+    return statusui.hours(hours, _days)
 
 
 COLLECTION_START_SHORT = _short(model.COLLECTION_START)
@@ -450,7 +454,7 @@ def _verdict_html(access):
     )
 
 
-def _case_html(k):
+def _case_html(record):
     """The same markup site.html's caseHtml() builds, for the static page."""
     (
         kind,
@@ -466,19 +470,19 @@ def _case_html(k):
         hours,
         lead_days,
         access,
-    ) = k[1:]
+    ) = record[1:]
     span = ""
     if hours is not None:
         span = "listed " + _hours(hours) + (" so far" if ongoing else "")
     bits = summary_bits(first_seen, end, ongoing, start, listed_end, lead_days)
     return "".join(
         [
-            f'<div class="case" id="m{k[0]}"><div class="top">',
+            f'<div class="case" id="m{record[0]}"><div class="top">',
             f'<span class="where">{html.escape(KIND_LABEL.get(kind, kind))}</span>',
             f'<span class="tag {"tag-p" if planned else "tag-f"}">'
             f"{'Planned works' if planned else 'Out of service'}</span>",
             f'<span class="when">{span}</span></div>',
-            f'<div class="sum">{" · ".join(html.escape(b) for b in bits)}</div>',
+            f'<div class="sum">{" · ".join(html.escape(second) for second in bits)}</div>',
             f'<div class="txt">{html.escape(text)}</div>' if text else "",
             _verdict_html(access),
             _updates_html(updates),
@@ -509,10 +513,10 @@ def _day_labels(kind):
     }
 
 
-def _day_cells(cells, ym, partial, kind="lift"):
+def _day_cells(cells, year_month, partial, kind="lift"):
     # nothing to qualify on a day with no data or no colour yet
     return statusui.day_cells(
-        cells, ym, partial, _day_labels(kind), qualify=lambda ch: ch not in "89"
+        cells, year_month, partial, _day_labels(kind), qualify=lambda cell: cell not in "89"
     )
 
 
@@ -565,16 +569,16 @@ def _chip(letter, label):
     )
 
 
-def _bar_label(cells, ym, kind):
+def _bar_label(cells, year_month, kind):
     """What a bar says to a screen reader. Mirrored in site.html's barLabel().
 
     A month of empty `<i>`s conveys nothing on its own, and there is no reading
     of 31 day-cells that is worth listening to - so the bar is one image with
     one sentence, and the cases below it carry the detail.
     """
-    watched = sum(1 for ch in cells if ch not in "89")
-    listed = sum(1 for ch in cells if ch in "156")
-    what = f"{KIND_LABEL[kind]}s in {month_label(ym)}"
+    watched = sum(1 for cell in cells if cell not in "89")
+    listed = sum(1 for cell in cells if cell in "156")
+    what = f"{KIND_LABEL[kind]}s in {month_label(year_month)}"
     if not watched:
         return f"{what}: no data collected"
     days = f"{watched} day" + ("" if watched == 1 else "s")
@@ -593,20 +597,21 @@ def _kind_cell(kind, tall):
     return f"<span>{icon}></i>{KIND_LABEL[kind]}s</span>"
 
 
-def _bars(cells, esc_cells, ym, partial, tall=False):
+def _bars(cells, esc_cells, year_month, partial, tall=False):
     """One bar, or a pair when the station had an escalator notice that month."""
     cls = "bar tall" if tall else "bar"
     lift = (
-        f'<div class="{cls}" role="img" aria-label="{html.escape(_bar_label(cells, ym, "lift"))}">'
-        f"{_day_cells(cells, ym, partial)}</div>"
+        f'<div class="{cls}" role="img" '
+        f'aria-label="{html.escape(_bar_label(cells, year_month, "lift"))}">'
+        f"{_day_cells(cells, year_month, partial)}</div>"
     )
     wrap = "bars labelled" if tall else "bars"
     if not esc_cells:
         return f'<div class="{wrap}">{_kind_cell("lift", tall)}{lift}</div>'
     esc = (
         f'<div class="{cls}" role="img" '
-        f'aria-label="{html.escape(_bar_label(esc_cells, ym, "escalator"))}">'
-        f"{_day_cells(esc_cells, ym, partial, 'escalator')}</div>"
+        f'aria-label="{html.escape(_bar_label(esc_cells, year_month, "escalator"))}">'
+        f"{_day_cells(esc_cells, year_month, partial, 'escalator')}</div>"
     )
     # The pair splits one bar's height between them rather than doubling it.
     return (
@@ -673,19 +678,20 @@ def _legend_html():
 
 def _station_links(codes, data):
     return " ".join(
-        f'<a href="{data["slugs"][c]}.html">{html.escape(data["stations"][c])}</a>' for c in codes
+        f'<a href="{data["slugs"][code]}.html">{html.escape(data["stations"][code])}</a>'
+        for code in codes
     )
 
 
-def _month_grade(m, blank_cells):
+def _month_grade(month_stats, blank_cells):
     """A month's availability and grade, from its row or from the quiet bar.
 
     A month with no row had nothing listed, which is 100% of the days that were
     watched - and no grade at all in a month that was not watched.
     """
-    if m:
-        return m[4], model.grade(m[4])
-    avail = model.availability(sum(1 for ch in blank_cells if ch not in "89"), 0)
+    if month_stats:
+        return month_stats[4], model.grade(month_stats[4])
+    avail = model.availability(sum(1 for cell in blank_cells if cell not in "89"), 0)
     return avail, model.grade(avail)
 
 
@@ -699,16 +705,16 @@ def month_sections(months, by_month, blank):
     month with nothing listed. Mirrored in site.html's monthSections().
     """
     out = []
-    for ym in months:
-        if by_month.get(ym):
-            out.append(["card", ym, 0])
+    for year_month in months:
+        if by_month.get(year_month):
+            out.append(["card", year_month, 0])
             continue
-        watched = sum(1 for ch in blank[ym] if ch not in "89")
+        watched = sum(1 for cell in blank[year_month] if cell not in "89")
         if out and out[-1][0] == "quiet" and bool(out[-1][2]) == bool(watched):
-            out[-1][1].append(ym)
+            out[-1][1].append(year_month)
             out[-1][2] += watched
         else:
-            out.append(["quiet", [ym], watched])
+            out.append(["quiet", [year_month], watched])
     return out
 
 
@@ -732,7 +738,9 @@ def _month_jumps(sections):
     cards = [s[1] for s in sections if s[0] == "card"]
     if len(cards) < 2:
         return ""
-    links = "".join(f'<a href="#ym-{ym}">{month_label(ym)}</a>' for ym in cards)
+    links = "".join(
+        f'<a href="#ym-{year_month}">{month_label(year_month)}</a>' for year_month in cards
+    )
     return f'<div class="months jumps">{links}</div>'
 
 
@@ -785,20 +793,20 @@ def station_page(code, data, by_month, listed_now=(), facts=None):
         if kind == "quiet":
             body.append(_quiet_row(value, watched))
             continue
-        ym = value
-        m = stats.get(ym)
-        avail, letter = _month_grade(m, data["blank"][ym])
+        year_month = value
+        month_stats = stats.get(year_month)
+        avail, letter = _month_grade(month_stats, data["blank"][year_month])
         body.append(
-            f'<div class="card" id="ym-{ym}">'
+            f'<div class="card" id="ym-{year_month}">'
             f"<h2>{_chip(letter, f'Grade {letter}' if letter else 'No grade')}"
-            f"{month_label(ym)}"
+            f"{month_label(year_month)}"
             + (f'<span class="av">{avail}% of days available</span>' if avail is not None else "")
             + "</h2>"
         )
-        esc = m[5] if m and len(m) > 5 else None
-        body.append(_bars(m[0], esc, ym, data["partial"], tall=True))
+        esc = month_stats[5] if month_stats and len(month_stats) > 5 else None
+        body.append(_bars(month_stats[0], esc, year_month, data["partial"], tall=True))
         body.append('<div class="daycap"></div>')
-        body.append("".join(_case_html(k) for k in by_month[ym]))
+        body.append("".join(_case_html(record) for record in by_month[year_month]))
         body.append("</div>")
     # This card used to link every other station. That is a kilobyte of the
     # same links in the same order on every page a crawler fetches, and it grows
@@ -838,18 +846,18 @@ def _page(template, markers):
     return statusui.assemble(template.read_text(encoding="utf-8"), markers)
 
 
-def _rfc3339(dt):
-    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+def _rfc3339(instant):
+    return instant.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _entry_updated(o):
+def _entry_updated(outage):
     """When a reader last had news of this outage: it went up, or it came down.
 
     A closed outage's entry moves to the close, so a feed reader shows it a
     second time saying "no longer listed"; that second showing is the only
     completion signal a reader will ever get.
     """
-    return o.first_seen if o.ongoing else o.end
+    return outage.first_seen if outage.ongoing else outage.end
 
 
 def _entry_summary(record):
@@ -884,14 +892,14 @@ def entry_ids(outages):
     second one gets an ordinal, and that one alone can move.
     """
     ids, taken = {}, defaultdict(int)
-    for o in sorted(outages, key=lambda o: o.id):
+    for outage in sorted(outages, key=lambda outage: outage.id):
         tag = (
-            f"tag:baz8080.github.io,2026:lifts/{o.code}/{o.kind}/"
-            f"{_rfc3339(o.first_seen)}/{_rfc3339(o.start)}"
+            f"tag:baz8080.github.io,2026:lifts/{outage.code}/{outage.kind}/"
+            f"{_rfc3339(outage.first_seen)}/{_rfc3339(outage.start)}"
         )
-        n = taken[tag]
+        entry_count = taken[tag]
         taken[tag] += 1
-        ids[o.id] = tag if n == 0 else f"{tag}/{n + 1}"
+        ids[outage.id] = tag if entry_count == 0 else f"{tag}/{entry_count + 1}"
     return ids
 
 
@@ -903,36 +911,42 @@ def atom_feed(title, page_url, feed_url, outages, until, slugs, records, limit=N
     clock: a rebuild that saw no new data has no news.
     """
     ids = entry_ids(outages)
-    ns = "http://www.w3.org/2005/Atom"
-    ET.register_namespace("", ns)
-    feed = ET.Element(f"{{{ns}}}feed")
-    ET.SubElement(feed, f"{{{ns}}}title").text = title
-    ET.SubElement(feed, f"{{{ns}}}subtitle").text = (
+    atom_namespace = "http://www.w3.org/2005/Atom"
+    ET.register_namespace("", atom_namespace)
+    feed = ET.Element(f"{{{atom_namespace}}}feed")
+    ET.SubElement(feed, f"{{{atom_namespace}}}title").text = title
+    ET.SubElement(feed, f"{{{atom_namespace}}}subtitle").text = (
         "Unofficial. From Irish Rail's public service message feed, polled every 30 minutes; "
         "an outage ends here when its notice is no longer listed."
     )
-    ET.SubElement(feed, f"{{{ns}}}id").text = feed_url
-    ET.SubElement(feed, f"{{{ns}}}link", rel="self", href=feed_url)
-    ET.SubElement(feed, f"{{{ns}}}link", rel="alternate", type="text/html", href=page_url)
-    ET.SubElement(feed, f"{{{ns}}}updated").text = _rfc3339(until)
-    author = ET.SubElement(feed, f"{{{ns}}}author")
-    ET.SubElement(author, f"{{{ns}}}name").text = f"{FEED_TITLE} (unofficial)"
-    ET.SubElement(author, f"{{{ns}}}uri").text = BASE_URL + "/"
+    ET.SubElement(feed, f"{{{atom_namespace}}}id").text = feed_url
+    ET.SubElement(feed, f"{{{atom_namespace}}}link", rel="self", href=feed_url)
+    ET.SubElement(
+        feed, f"{{{atom_namespace}}}link", rel="alternate", type="text/html", href=page_url
+    )
+    ET.SubElement(feed, f"{{{atom_namespace}}}updated").text = _rfc3339(until)
+    author = ET.SubElement(feed, f"{{{atom_namespace}}}author")
+    ET.SubElement(author, f"{{{atom_namespace}}}name").text = f"{FEED_TITLE} (unofficial)"
+    ET.SubElement(author, f"{{{atom_namespace}}}uri").text = BASE_URL + "/"
 
-    ordered = sorted(outages, key=lambda o: (_entry_updated(o), o.id), reverse=True)
-    for o in ordered[:limit]:
-        url = f"{BASE_URL}/s/{slugs[o.code]}.html#m{o.id}"
-        entry = ET.SubElement(feed, f"{{{ns}}}entry")
-        heading = o.head if o.ongoing else f"{o.head} (no longer listed)"
-        ET.SubElement(entry, f"{{{ns}}}title").text = heading
-        ET.SubElement(entry, f"{{{ns}}}id").text = ids[o.id]
-        ET.SubElement(entry, f"{{{ns}}}link", rel="alternate", type="text/html", href=url)
-        ET.SubElement(entry, f"{{{ns}}}published").text = _rfc3339(o.first_seen)
-        ET.SubElement(entry, f"{{{ns}}}updated").text = _rfc3339(_entry_updated(o))
-        ET.SubElement(entry, f"{{{ns}}}category", term=o.kind)
-        if o.planned:
-            ET.SubElement(entry, f"{{{ns}}}category", term="planned-works")
-        ET.SubElement(entry, f"{{{ns}}}summary").text = _entry_summary(records[o.id])
+    ordered = sorted(outages, key=lambda outage: (_entry_updated(outage), outage.id), reverse=True)
+    for outage in ordered[:limit]:
+        url = f"{BASE_URL}/s/{slugs[outage.code]}.html#m{outage.id}"
+        entry = ET.SubElement(feed, f"{{{atom_namespace}}}entry")
+        heading = outage.head if outage.ongoing else f"{outage.head} (no longer listed)"
+        ET.SubElement(entry, f"{{{atom_namespace}}}title").text = heading
+        ET.SubElement(entry, f"{{{atom_namespace}}}id").text = ids[outage.id]
+        ET.SubElement(
+            entry, f"{{{atom_namespace}}}link", rel="alternate", type="text/html", href=url
+        )
+        ET.SubElement(entry, f"{{{atom_namespace}}}published").text = _rfc3339(outage.first_seen)
+        ET.SubElement(entry, f"{{{atom_namespace}}}updated").text = _rfc3339(_entry_updated(outage))
+        ET.SubElement(entry, f"{{{atom_namespace}}}category", term=outage.kind)
+        if outage.planned:
+            ET.SubElement(entry, f"{{{atom_namespace}}}category", term="planned-works")
+        ET.SubElement(entry, f"{{{atom_namespace}}}summary").text = _entry_summary(
+            records[outage.id]
+        )
     return '<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(feed, encoding="unicode") + "\n"
 
 
@@ -967,23 +981,23 @@ def outages_csv(outages, records):
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(CSV_COLUMNS)
-    for o in sorted(outages, key=lambda o: (o.first_seen, o.id)):
-        access = records[o.id][13] or ("", "")
+    for outage in sorted(outages, key=lambda outage: (outage.first_seen, outage.id)):
+        access = records[outage.id][13] or ("", "")
         writer.writerow(
             [
-                o.code,
-                o.station,
-                o.kind,
-                int(o.planned),
-                _rfc3339(o.first_seen),
-                "" if o.ongoing else _rfc3339(o.end),
-                int(o.ongoing),
-                round((o.end - o.first_seen).total_seconds() / 3600.0, 2),
-                _short(o.start),
-                _short(o.listed_end) or "",
-                len(o.updates),
-                o.head,
-                o.text or "",
+                outage.code,
+                outage.station,
+                outage.kind,
+                int(outage.planned),
+                _rfc3339(outage.first_seen),
+                "" if outage.ongoing else _rfc3339(outage.end),
+                int(outage.ongoing),
+                round((outage.end - outage.first_seen).total_seconds() / 3600.0, 2),
+                _short(outage.start),
+                _short(outage.listed_end) or "",
+                len(outage.updates),
+                outage.head,
+                outage.text or "",
                 access[0],
                 access[1],
             ]
@@ -1035,7 +1049,11 @@ def write(site_dir, outages, now, until, facts=None):
     )
 
     # The station pages link what was listed at the horizon, not at build time.
-    listed_now = [c for c in data["stations"] if any(o.ongoing for o in by_station.get(c, []))]
+    listed_now = [
+        code
+        for code in data["stations"]
+        if any(outage.ongoing for outage in by_station.get(code, []))
+    ]
 
     for code in data["stations"]:
         by_month = shard(by_station.get(code, []), months, until, facts, records)

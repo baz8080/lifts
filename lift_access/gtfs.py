@@ -23,7 +23,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from . import graph as g
+from . import graph as access_graph
 
 PATHWAY_MODE = {
     "walkway": 1,
@@ -86,8 +86,8 @@ def stop_rows(graph, station=None):
     # The same gate as the verdict: 1 only on a route somebody confirmed, 0
     # where only the page vouches for it or the graph is incomplete, 2 where a
     # complete graph reaches it by nothing step-free.
-    confirmed = frozenset(g.routes(graph, confirmed_only=True))
-    reached = g.reachable(graph)
+    confirmed = frozenset(access_graph.routes(graph, confirmed_only=True))
+    reached = access_graph.reachable(graph)
     for node in graph.nodes.values():
         boarding = ""
         if node.kind == "entrance":

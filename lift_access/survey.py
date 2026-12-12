@@ -64,7 +64,7 @@ GATE_KINDS = ("wicket", "barrow-crossing", "level-crossing", "ticket-barrier")
 EQUIPMENT_KINDS = ("lift", "escalator")
 EQUIPMENT_MODES = frozenset({"lift", "escalator"})
 
-ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # Not upper-case only: a fixed page bug is not a promise every code stays clean.
 CODE = re.compile(r"^[A-Za-z0-9]{2,12}$")
@@ -115,7 +115,7 @@ def _validate_fact(fact, errors):
     ident = fact.get("id")
     _check(
         errors,
-        isinstance(ident, str) and ID.match(ident),
+        isinstance(ident, str) and ID_PATTERN.match(ident),
         "fact.id must be lower-case letters, digits and hyphens",
     )
     if kind == "retract":
@@ -167,7 +167,7 @@ def _validate_fact(fact, errors):
     for end in ("from", "to"):
         _check(
             errors,
-            isinstance(fact.get(end), str) and ID.match(fact.get(end) or ""),
+            isinstance(fact.get(end), str) and ID_PATTERN.match(fact.get(end) or ""),
             f"edge.{end} must be a node id",
         )
     if mode == "gate":
@@ -180,7 +180,7 @@ def _validate_fact(fact, errors):
         equipment = fact.get("equipment")
         _check(
             errors,
-            isinstance(equipment, str) and ID.match(equipment),
+            isinstance(equipment, str) and ID_PATTERN.match(equipment),
             f"a {mode} edge needs the equipment id it belongs to",
         )
     _optional(errors, fact, "bidirectional", bool, "true or false")

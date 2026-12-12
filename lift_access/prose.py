@@ -11,7 +11,7 @@ edge on it is "yes, though nobody has confirmed the route".
 
 from __future__ import annotations
 
-from . import graph as g
+from . import graph as access_graph
 
 WORDS = {
     "walkway": "level",
@@ -35,7 +35,7 @@ def _lift_ids(graph, route):
 
 
 def _unconfirmed(graph, route):
-    return any(graph.edges[e].confidence not in g.CONFIRMED for e in route)
+    return any(graph.edges[e].confidence not in access_graph.CONFIRMED for e in route)
 
 
 # Not "according to the page": a low-confidence line can come from a person too.
@@ -47,10 +47,10 @@ def _ways(graph, node, stepped_only):
     for edge in graph.edges.values():
         if node not in (edge.start, edge.end) or edge.mode == "unsurveyed":
             continue
-        if stepped_only and g.step_free(edge):
+        if stepped_only and access_graph.step_free(edge):
             continue
         other = edge.start if edge.end == node else edge.end
-        ways.append(f"{WORDS[edge.mode]} from {g.describe(graph, other)}")
+        ways.append(f"{WORDS[edge.mode]} from {access_graph.describe(graph, other)}")
     return ways
 
 
@@ -75,27 +75,27 @@ def _platform_paragraph(graph, label, node, route):
     yes = "yes, by lift" if lifts else "yes"
     if _unconfirmed(graph, route):
         yes += f", {UNCONFIRMED}"
-    text = f"{heading}: {yes}. {_cap(g.describe_route(graph, route))}."
+    text = f"{heading}: {yes}. {_cap(access_graph.describe_route(graph, route))}."
     if not lifts:
         return text + "\n"
     removed = frozenset(e for lift in lifts for e in graph.edges_of(lift))
-    without = g.routes(graph, removed).get(node)
+    without = access_graph.routes(graph, removed).get(node)
     if without is None:
         text += f" If the lift is out of service there is no step-free way to platform {label}."
     elif _unconfirmed(graph, without):
         text += (
             f" If the lift is out of service the survey names a way round "
-            f"({g.describe_route(graph, without)}) that nobody has confirmed."
+            f"({access_graph.describe_route(graph, without)}) that nobody has confirmed."
         )
     else:
-        text += f" If the lift is out of service: {g.describe_route(graph, without)}."
+        text += f" If the lift is out of service: {access_graph.describe_route(graph, without)}."
     return text + "\n"
 
 
 def render(graph, station=None):
     name = station.name if station is not None else graph.code
     out = [f"{name}\n\n", "Getting to the platforms without steps\n\n"]
-    reached = g.routes(graph)
+    reached = access_graph.routes(graph)
     platforms = graph.platforms()
     if not platforms:
         out.append("No platform has been recorded for this station yet.\n")
@@ -109,7 +109,7 @@ def render(graph, station=None):
         out.append("No entrance has been recorded for this station yet.\n\n")
     for entrance in entrances:
         edges = [e for e in graph.edges.values() if entrance in (e.start, e.end)]
-        who = _cap(g.describe(graph, entrance))
+        who = _cap(access_graph.describe(graph, entrance))
         if not edges:
             out.append(f"{who}: nothing recorded beyond the door.\n")
             continue
@@ -117,10 +117,12 @@ def render(graph, station=None):
         for edge in sorted(edges, key=lambda e: (e.mode != "walkway", e.mode)):
             other = edge.start if edge.end == entrance else edge.end
             if edge.mode == "unsurveyed":
-                ways.append(f"how you reach {g.describe(graph, other)} is {WORDS[edge.mode]}")
+                ways.append(
+                    f"how you reach {access_graph.describe(graph, other)} is {WORDS[edge.mode]}"
+                )
             else:
                 ways.append(
-                    f"{WORDS[edge.mode]} to {g.describe(graph, other)}"
+                    f"{WORDS[edge.mode]} to {access_graph.describe(graph, other)}"
                     + (f" ({edge.hours})" if edge.hours else "")
                 )
         out.append(f"{who}: {'; '.join(ways)}.\n")
@@ -139,7 +141,8 @@ def render(graph, station=None):
             for edge_id in graph.edges_of(item.id):
                 edge = graph.edges[edge_id]
                 spans.append(
-                    f"between {g.describe(graph, edge.start)} and {g.describe(graph, edge.end)}"
+                    f"between {access_graph.describe(graph, edge.start)} "
+                    f"and {access_graph.describe(graph, edge.end)}"
                 )
             line = (
                 f"- {_cap(item.name) if item.name else _cap(kind) + ' ' + item.id}: "

@@ -450,7 +450,9 @@ def _still_note(station, serves, platforms):
     if ALL_PLATFORMS in serves:
         return ""
     still = [
-        (p, s) for p, s in step_free_platforms(station) if p not in serves and p not in platforms
+        (platform, sentence)
+        for platform, sentence in step_free_platforms(station)
+        if platform not in serves and platform not in platforms
     ]
     if not still:
         return ""
@@ -517,9 +519,9 @@ def _escalator_verdict(station, named, leg, lift_listed_too):
             # a level line at the notice's platform is the two sources
             # disagreeing, and the rule for that is to say so, not pick a side.
             level = [
-                (p, sentence)
-                for p, sentence in step_free_platforms(station)
-                if p in named and p not in serves
+                (platform, sentence)
+                for platform, sentence in step_free_platforms(station)
+                if platform in named and platform not in serves
             ]
             level_platforms = {p for p, _ in level}
             # Every named platform gets one of three sentences: the lift the page
@@ -616,8 +618,8 @@ def _entrance_verdict(station, named):
     entry = station.ticket_office_access or ""
     quoted = entrance_lift_sentence(station)
     if not quoted and any(
-        LIFT.search(s) and ENTRANCE.search(s) and not DENIES_LIFT.search(s)
-        for s in _sentences(station.platform_access)
+        LIFT.search(sentence) and ENTRANCE.search(sentence) and not DENIES_LIFT.search(sentence)
+        for sentence in _sentences(station.platform_access)
     ):
         return None
     if quoted:

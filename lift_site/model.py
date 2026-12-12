@@ -114,18 +114,18 @@ def parse_utc(value):
     return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
 
 
-def _local(dt):
+def _local(instant):
     """An instant as Dublin wall-clock, which is the clock the site files by."""
-    return dt.astimezone(DUBLIN)
+    return instant.astimezone(DUBLIN)
 
 
-def _month_start(dt):
+def _month_start(instant):
     """The Dublin midnight that begins `dt`'s month."""
-    return _local(dt).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return _local(instant).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
-def month_bounds(ym):
-    year, month = int(ym[:4]), int(ym[5:7])
+def month_bounds(year_month):
+    year, month = int(year_month[:4]), int(year_month[5:7])
     lo = datetime(year, month, 1, tzinfo=DUBLIN)
     hi = datetime(year + (month == 12), month % 12 + 1, 1, tzinfo=DUBLIN)
     return lo, hi
@@ -297,27 +297,27 @@ def merge_edits(outages):
     replacement as an update for the timeline.
     """
     by_station = defaultdict(list)
-    for o in outages:
-        by_station[(o.code, o.kind)].append(o)
+    for outage in outages:
+        by_station[(outage.code, outage.kind)].append(outage)
 
     merged = []
     for group in by_station.values():
-        group.sort(key=lambda o: (o.first_seen, o.id))
+        group.sort(key=lambda outage: (outage.first_seen, outage.id))
         # Every chain stays open for a successor, not just the most recent one:
         # a second notice still listed at the station (one lift per notice)
         # sorts between a closed notice and its replacement, and comparing only
         # against the last chain would leave that replacement unmerged.
         chains = []
-        for o in group:
+        for outage in group:
             for chain in chains:
                 prev = chain[-1]
-                if not prev.ongoing and o.first_seen == prev.end:
-                    chain.append(o)
+                if not prev.ongoing and outage.first_seen == prev.end:
+                    chain.append(outage)
                     break
             else:
-                chains.append([o])
+                chains.append([outage])
         merged.extend(_fold(chain) for chain in chains)
-    merged.sort(key=lambda o: (o.first_seen, o.id), reverse=True)
+    merged.sort(key=lambda outage: (outage.first_seen, outage.id), reverse=True)
     return merged
 
 
@@ -327,19 +327,21 @@ def _fold(chain):
     first, last = chain[0], chain[-1]
     return first._replace(
         station=last.station,
-        start=min(o.start for o in chain),
+        start=min(outage.start for outage in chain),
         end=last.end,
         ongoing=last.ongoing,
         planned=last.planned,
         listed_end=last.listed_end,
         head=last.head,
         text=last.text,
-        updates=tuple((o.first_seen, o.head, o.text) for o in chain[1:]),
-        segments=tuple(seg for o in chain for seg in o.segments),
+        updates=tuple((outage.first_seen, outage.head, outage.text) for outage in chain[1:]),
+        segments=tuple(seg for outage in chain for seg in outage.segments),
         # By notice, not by span: `load_outages` already pooled each notice's
         # spans, and a chain can hold two of them (A reissued as B, then back
         # to A) which would count A's total twice.
-        planned_total=sum({o.message_id: o.planned_total for o in chain}.values(), timedelta()),
+        planned_total=sum(
+            {outage.message_id: outage.planned_total for outage in chain}.values(), timedelta()
+        ),
     )
 
 
@@ -366,22 +368,24 @@ def load_outages(db_path, now):
         ).fetchall()
     finally:
         conn.close()
-    outages = [o for o in (_outage_from_row(r, until) for r in rows) if o is not None]
+    outages = [
+        outage for outage in (_outage_from_row(r, until) for r in rows) if outage is not None
+    ]
     # The grace belongs to the notice, not to the stretch, so pool before
     # the spans go their separate ways.
     pooled = defaultdict(timedelta)
-    for o in outages:
-        pooled[o.message_id] += o.planned_total
-    outages = [o._replace(planned_total=pooled[o.message_id]) for o in outages]
+    for outage in outages:
+        pooled[outage.message_id] += outage.planned_total
+    outages = [outage._replace(planned_total=pooled[outage.message_id]) for outage in outages]
     return merge_edits(outages), until
 
 
 def station_index(outages):
     """{code: name}, name taken from the newest notice, ordered by name."""
     names = {}
-    for o in sorted(outages, key=lambda o: o.first_seen):
-        names[o.code] = o.station
-    return dict(sorted(names.items(), key=lambda kv: (kv[1], kv[0])))
+    for outage in sorted(outages, key=lambda outage: outage.first_seen):
+        names[outage.code] = outage.station
+    return dict(sorted(names.items(), key=lambda item: (item[1], item[0])))
 
 
 def partial_days(until):
@@ -392,16 +396,16 @@ def partial_days(until):
     what was seen; these dates let the page say the day was short.
     """
     days = {_local(COLLECTION_START).date(), _local(until - timedelta(microseconds=1)).date()}
-    return sorted(d.isoformat() for d in days)
+    return sorted(day_of_month.isoformat() for day_of_month in days)
 
 
-def observed_window(ym, until):
+def observed_window(year_month, until):
     """The part of month `ym` this site actually watched."""
-    lo, hi = month_bounds(ym)
+    lo, hi = month_bounds(year_month)
     return max(lo, COLLECTION_START), min(hi, until)
 
 
-def listed_in(o, lo, hi):
+def listed_in(outage, lo, hi):
     """Was the notice listed at any point in [lo, hi)?
 
     Half-open, like every window here, with one exception: a notice first seen
@@ -409,11 +413,11 @@ def listed_in(o, lo, hi):
     the horizon coincide - and a half-open test would drop it from the month
     it plainly belongs to. It counts in the horizon's month, and nowhere else.
     """
-    if o.end <= lo:
+    if outage.end <= lo:
         return False
-    if o.first_seen < hi:
+    if outage.first_seen < hi:
         return True
-    return o.ongoing and o.first_seen == o.end == hi
+    return outage.ongoing and outage.first_seen == outage.end == hi
 
 
 def _span_days(start, end, lo, hi, ongoing):
@@ -434,7 +438,7 @@ def _span_days(start, end, lo, hi, ongoing):
         cur = (_local(cur) + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def day_marks(o, lo, hi):
+def day_marks(outage, lo, hi):
     """(date, planned, counts) per day the notice was listed inside [lo, hi).
 
     `counts` is False only for planned works that ran inside `PLANNED_GRACE`
@@ -446,10 +450,10 @@ def day_marks(o, lo, hi):
     property of the notice rather than of the month, too, so a fortnight of
     works spanning a month end counts in both halves.
     """
-    last = len(o.segments) - 1
-    for i, (seg_start, seg_end, seg_planned) in enumerate(o.segments):
-        counts = not seg_planned or o.planned_total > PLANNED_GRACE
-        for day in _span_days(seg_start, seg_end, lo, hi, o.ongoing and i == last):
+    last = len(outage.segments) - 1
+    for i, (seg_start, seg_end, seg_planned) in enumerate(outage.segments):
+        counts = not seg_planned or outage.planned_total > PLANNED_GRACE
+        for day in _span_days(seg_start, seg_end, lo, hi, outage.ongoing and i == last):
             yield day, seg_planned, counts
 
 
@@ -476,8 +480,8 @@ def grade(avail):
 def _cells(marks, month_lo, now, until):
     """One kind's day bar for the month, and which of its days were watched."""
     cells, observed = [], set()
-    for d in range(1, calendar.monthrange(month_lo.year, month_lo.month)[1] + 1):
-        day = date(month_lo.year, month_lo.month, d)
+    for day_of_month in range(1, calendar.monthrange(month_lo.year, month_lo.month)[1] + 1):
+        day = date(month_lo.year, month_lo.month, day_of_month)
         day_lo = datetime(day.year, day.month, day.day, tzinfo=DUBLIN)
         if day_lo >= now:
             cells.append(DAY_FUTURE)
@@ -491,7 +495,7 @@ def _cells(marks, month_lo, now, until):
     return "".join(str(c) for c in cells), observed
 
 
-def station_month(outages, ym, now, until):
+def station_month(outages, year_month, now, until):
     """Statistics for one station in one month.
 
     `outages` is the station's full list; the selection happens here so the
@@ -501,39 +505,39 @@ def station_month(outages, ym, now, until):
     The grade is the lift bar's alone. An escalator notice paints its own bar
     and counts nothing, because an escalator was never a step-free route.
     """
-    lo, hi = observed_window(ym, until)
-    month_lo = month_bounds(ym)[0]
+    lo, hi = observed_window(year_month, until)
+    month_lo = month_bounds(year_month)[0]
 
     faults = planned = lifts = escalators = listed_now = 0
     ongoing = False
     marks = {"lift": {}, "escalator": {}}
     against = set()  # lift days that count against availability
 
-    for o in outages:
-        if not listed_in(o, lo, hi):
+    for outage in outages:
+        if not listed_in(outage, lo, hi):
             continue
-        if o.planned:
+        if outage.planned:
             planned += 1
         else:
             faults += 1
-        if o.kind == "lift":
+        if outage.kind == "lift":
             lifts += 1
         else:
             escalators += 1
         # Only meaningful for the month the horizon falls in, which is the
         # only month an open notice can overlap the end of.
-        if o.ongoing and o.end == hi:
+        if outage.ongoing and outage.end == hi:
             ongoing = True
-            listed_now |= NOW_KIND[o.kind]
+            listed_now |= NOW_KIND[outage.kind]
 
-        kind_marks = marks[o.kind]
-        for day, day_planned, counts in day_marks(o, lo, hi):
+        kind_marks = marks[outage.kind]
+        for day, day_planned, counts in day_marks(outage, lo, hi):
             code = DAY_OUT
             if day_planned:
                 code = DAY_PLANNED_LONG if counts else DAY_PLANNED
             if DAY_SEVERITY[code] > DAY_SEVERITY.get(kind_marks.get(day), 0):
                 kind_marks[day] = code
-            if counts and o.kind == "lift":
+            if counts and outage.kind == "lift":
                 against.add(day)
 
     cells, observed = _cells(marks["lift"], month_lo, now, until)
@@ -563,7 +567,7 @@ def station_month(outages, ym, now, until):
     }
 
 
-def national_month(outages, ym, now, until):
+def national_month(outages, year_month, now, until):
     """The overview's headline for one month, across every station.
 
     The availability is aggregated over the stations listed that month, and
@@ -571,18 +575,18 @@ def national_month(outages, ym, now, until):
     the site has no roll of the stations that have a lift at all, and a
     denominator of "every station" would be invented.
     """
-    lo, hi = observed_window(ym, until)
-    live = [o for o in outages if listed_in(o, lo, hi)]
+    lo, hi = observed_window(year_month, until)
+    live = [outage for outage in outages if listed_in(outage, lo, hi)]
     by_code = defaultdict(list)
-    for o in live:
-        by_code[o.code].append(o)
+    for outage in live:
+        by_code[outage.code].append(outage)
     # Through station_month, so the headline cannot disagree with the rows.
-    per_station = [station_month(rows, ym, now, until) for rows in by_code.values()]
+    per_station = [station_month(rows, year_month, now, until) for rows in by_code.values()]
     return {
         "stations": len(by_code),
         "outages": len(live),
-        "faults": sum(1 for o in live if not o.planned),
-        "planned": sum(1 for o in live if o.planned),
+        "faults": sum(1 for outage in live if not outage.planned),
+        "planned": sum(1 for outage in live if outage.planned),
         "avail": availability(
             sum(s["observed"] for s in per_station), sum(s["against"] for s in per_station)
         ),
@@ -592,7 +596,13 @@ def national_month(outages, ym, now, until):
         # does not count - listings are half-open like every window here.
         # Requiring `o.ongoing and o.end == hi` alone measured "open at the
         # horizon, in the horizon's month": 0 for every fully past month.
-        "ongoing": len({o.code for o in live if o.end > hi or (o.ongoing and o.end == hi)}),
+        "ongoing": len(
+            {
+                outage.code
+                for outage in live
+                if outage.end > hi or (outage.ongoing and outage.end == hi)
+            }
+        ),
     }
 
 

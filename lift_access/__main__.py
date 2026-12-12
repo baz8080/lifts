@@ -189,8 +189,8 @@ def _write_document(path, document):
     )
     for line in changes:
         print(f"  {line}")
-    for v in added:
-        print(f"  new notice {v['code']} {v['kind']}: {v['state']}")
+    for verdict in added:
+        print(f"  new notice {verdict['code']} {verdict['kind']}: {verdict['state']}")
 
 
 def _notices_by_code(data_dir):

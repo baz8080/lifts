@@ -98,11 +98,11 @@ class StationGraph(NamedTuple):
         return tuple(n.id for n in self.nodes.values() if n.kind == "entrance")
 
     def edges_of(self, equipment_id):
-        return tuple(e.id for e in self.edges.values() if e.equipment == equipment_id)
+        return tuple(edge.id for edge in self.edges.values() if edge.equipment == equipment_id)
 
 
 def _label_key(label):
-    digits = "".join(ch for ch in label if ch.isdigit())
+    digits = "".join(character for character in label if character.isdigit())
     return (int(digits) if digits else 0, label)
 
 
@@ -207,7 +207,7 @@ def replay(observations, station=None):
     for node in nodes.values():
         if node.level is not None and node.level not in levels:
             problems.append(f"node {node.id} is on level {node.level}, which is not recorded")
-    complete = not any(e.mode == "unsurveyed" for e in edges.values())
+    complete = not any(edge.mode == "unsurveyed" for edge in edges.values())
     return StationGraph(code, levels, nodes, edges, equipment, tuple(notes), complete), problems
 
 
@@ -274,7 +274,7 @@ def _served(graph, removed, before):
             if node is not None and node.kind == "platform":
                 touched.add(end)
     for node, route in before.items():
-        if graph.nodes[node].kind == "platform" and any(e in removed for e in route):
+        if graph.nodes[node].kind == "platform" and any(edge in removed for edge in route):
             touched.add(node)
     return frozenset(touched)
 
@@ -320,7 +320,7 @@ def join_notice(graph, kind, text):
     named = model.affected_platforms(text)
     leg = model.leg_named(text)
     platform_nodes = graph.platforms()
-    candidates = [e for e in graph.equipment.values() if e.kind == kind]
+    candidates = [edge for edge in graph.equipment.values() if edge.kind == kind]
     joined, unmatched = [], []
     for item in candidates:
         if any(alias.lower() in body for alias in item.aliases if alias):
@@ -333,8 +333,8 @@ def join_notice(graph, kind, text):
                 for item in candidates
                 if node is not None
                 and any(
-                    node in (graph.edges[e].start, graph.edges[e].end)
-                    for e in graph.edges_of(item.id)
+                    node in (graph.edges[edge].start, graph.edges[edge].end)
+                    for edge in graph.edges_of(item.id)
                 )
             ]
             if hits:
@@ -345,8 +345,8 @@ def join_notice(graph, kind, text):
         entrances = set(graph.entrances())
         for item in candidates:
             if item.id not in joined and any(
-                graph.edges[e].start in entrances or graph.edges[e].end in entrances
-                for e in graph.edges_of(item.id)
+                graph.edges[edge].start in entrances or graph.edges[edge].end in entrances
+                for edge in graph.edges_of(item.id)
             ):
                 joined.append(item.id)
     elif not joined:
@@ -363,7 +363,7 @@ def outcome(graph, kind, text):
     route, or by one nobody has checked, which the verdict counts as lost.
     """
     joined, unmatched = join_notice(graph, kind, text)
-    removed = frozenset(e for item in joined for e in graph.edges_of(item))
+    removed = frozenset(edge for item in joined for edge in graph.edges_of(item))
     platforms = graph.platforms()
     best = routes(graph)
     before = frozenset(best)
@@ -497,7 +497,7 @@ def verdict(graph, kind, text):
         return model.Verdict("unknown", named, "No survey of this station has been recorded.", leg)
     joined, unmatched = join_notice(graph, kind, text)
     if not joined:
-        have = sorted(e.id for e in graph.equipment.values() if e.kind == kind)
+        have = sorted(edge.id for edge in graph.equipment.values() if edge.kind == kind)
         detail = (
             f"The survey records no {kind} matching this notice"
             + (f" ({kind}s recorded: {', '.join(have)})" if have else f" and no {kind} at all")
@@ -573,7 +573,7 @@ def verdict(graph, kind, text):
 def contradictions(graph, station=None):
     """Things the log says that cannot all be true, or that the page has stopped saying."""
     out = []
-    used = {e.equipment for e in graph.edges.values() if e.equipment}
+    used = {edge.equipment for edge in graph.edges.values() if edge.equipment}
     for item in graph.equipment.values():
         if item.id not in used:
             out.append(f"{item.kind} {item.id} is recorded but no edge belongs to it")

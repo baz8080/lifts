@@ -165,12 +165,12 @@ class _Seeder:
                 and not has_lift
                 and len(named) == 2
             ):
-                a, b = (self.platform(p, field, sentence) for p in named)
+                first_platform, second_platform = (self.platform(p, field, sentence) for p in named)
                 self.edge(
                     f"link-p{named[0].lower()}-p{named[1].lower()}",
                     "ramp" if RAMP.search(sentence) else "walkway",
-                    a,
-                    b,
+                    first_platform,
+                    second_platform,
                     field,
                     sentence,
                 )
