@@ -121,17 +121,17 @@ def append_raw(data_dir, run_uuid, fetched_at, http_status, body, network_error)
         },
         sort_keys=True,
     )
-    with path.open("a+b") as f:
+    with path.open("a+b") as log_file:
         # A power cut mid-append leaves a last line with no newline, and the
         # next record appended onto it would be lost with the fragment.
-        end = f.seek(0, os.SEEK_END)
+        end = log_file.seek(0, os.SEEK_END)
         if end:
-            f.seek(end - 1)
-            if f.read(1) != b"\n":
-                f.write(b"\n")
-        f.write((line + "\n").encode("utf-8"))
-        f.flush()
-        os.fsync(f.fileno())
+            log_file.seek(end - 1)
+            if log_file.read(1) != b"\n":
+                log_file.write(b"\n")
+        log_file.write((line + "\n").encode("utf-8"))
+        log_file.flush()
+        os.fsync(log_file.fileno())
 
 
 class Store:
@@ -148,7 +148,7 @@ class Store:
     def __enter__(self) -> Store:
         return self
 
-    def __exit__(self, exc_type, exc, tb) -> None:
+    def __exit__(self, exc_type, exc, traceback) -> None:
         if exc_type is None:
             self.conn.commit()
         self.conn.close()
@@ -170,8 +170,8 @@ class Store:
         self.raw_decode_errors = 0
         for path in sorted(self.raw_dir.glob("messages-*.jsonl")):
             records = []
-            with path.open("r", encoding="utf-8") as f:
-                for lineno, line in enumerate(f, 1):
+            with path.open("r", encoding="utf-8") as log_file:
+                for lineno, line in enumerate(log_file, 1):
                     line = line.strip()
                     if not line:
                         continue
@@ -301,7 +301,7 @@ class Store:
         closed_count = 0
 
         for key, raw_item in present.items():
-            n = parse.normalize_item(raw_item)
+            normalized = parse.normalize_item(raw_item)
             existing = self.conn.execute(
                 "SELECT id, status, first_seen_run_id, first_seen_at_utc, last_seen_at_utc "
                 "FROM messages WHERE identity_key = ?",
@@ -320,16 +320,16 @@ class Store:
                               'open', 0, NULL, NULL, 0)""",
                     (
                         key,
-                        n["head"],
-                        n["text_raw"],
-                        n["start_raw"],
-                        n["start_utc"],
-                        n["end_raw"],
-                        n["end_utc"],
-                        n["location_codes"],
-                        n["products"],
-                        n["event_stops"],
-                        n["tz_ambiguous"],
+                        normalized["head"],
+                        normalized["text_raw"],
+                        normalized["start_raw"],
+                        normalized["start_utc"],
+                        normalized["end_raw"],
+                        normalized["end_utc"],
+                        normalized["location_codes"],
+                        normalized["products"],
+                        normalized["event_stops"],
+                        normalized["tz_ambiguous"],
                         run_id,
                         observed_at,
                         run_id,
@@ -351,16 +351,16 @@ class Store:
                         reopen_count = reopen_count + ?
                        WHERE id = ?""",
                     (
-                        n["head"],
-                        n["text_raw"],
-                        n["start_raw"],
-                        n["start_utc"],
-                        n["end_raw"],
-                        n["end_utc"],
-                        n["location_codes"],
-                        n["products"],
-                        n["event_stops"],
-                        n["tz_ambiguous"],
+                        normalized["head"],
+                        normalized["text_raw"],
+                        normalized["start_raw"],
+                        normalized["start_utc"],
+                        normalized["end_raw"],
+                        normalized["end_utc"],
+                        normalized["location_codes"],
+                        normalized["products"],
+                        normalized["event_stops"],
+                        normalized["tz_ambiguous"],
                         run_id,
                         observed_at,
                         1 if was_closed else 0,

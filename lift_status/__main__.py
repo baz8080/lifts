@@ -12,38 +12,38 @@ from .poll import run_check, run_poll, run_rebuild
 from .store import DEFAULT_DATA_DIR, Store
 
 
-def _human_bytes(n: int) -> str:
+def _human_bytes(size: int) -> str:
     for unit in ("B", "KiB", "MiB", "GiB"):
-        if n < 1024 or unit == "GiB":
-            return f"{n:.1f} {unit}" if unit != "B" else f"{n} B"
-        n /= 1024.0
-    return f"{n:.1f} GiB"
+        if size < 1024 or unit == "GiB":
+            return f"{size:.1f} {unit}" if unit != "B" else f"{size} B"
+        size /= 1024.0
+    return f"{size:.1f} GiB"
 
 
 def cmd_stats(args) -> int:
     with Store(args.data_dir) as store:
-        s = store.stats()
-    print(f"messages tracked : {s['messages_total']}")
-    print(f"  currently open  : {s['open']}")
-    print(f"  closed          : {s['closed']}")
-    print(f"  reopened at least once : {s['reopened']}")
-    print(f"unidentifiable items    : {s['unidentifiable']}")
-    print(f"runs recorded    : {s['runs']}")
-    print(f"coverage         : {s['first_run'] or '-'} .. {s['last_run'] or '-'}")
-    print(f"raw log size     : {_human_bytes(s['raw_bytes'])}")
-    print(f"database size    : {_human_bytes(s['db_bytes'])}")
-    if s["by_outcome"]:
+        stats = store.stats()
+    print(f"messages tracked : {stats['messages_total']}")
+    print(f"  currently open  : {stats['open']}")
+    print(f"  closed          : {stats['closed']}")
+    print(f"  reopened at least once : {stats['reopened']}")
+    print(f"unidentifiable items    : {stats['unidentifiable']}")
+    print(f"runs recorded    : {stats['runs']}")
+    print(f"coverage         : {stats['first_run'] or '-'} .. {stats['last_run'] or '-'}")
+    print(f"raw log size     : {_human_bytes(stats['raw_bytes'])}")
+    print(f"database size    : {_human_bytes(stats['db_bytes'])}")
+    if stats["by_outcome"]:
         print("\nrun outcomes:")
-        for outcome, n in s["by_outcome"]:
-            print(f"    {outcome:<12} {n}")
-    if s["recent_runs"]:
+        for outcome, count in stats["by_outcome"]:
+            print(f"    {outcome:<12} {count}")
+    if stats["recent_runs"]:
         print("\nrecent runs:")
         print(f"  {'started':<21}{'outcome':<13}{'items':>7}{'drift':>7}")
-        for r in s["recent_runs"]:
+        for run in stats["recent_runs"]:
             print(
-                f"  {r['started_at_utc']:<21}{r['outcome']:<13}"
-                f"{r['item_count'] if r['item_count'] is not None else '-':>7}"
-                f"{r['schema_drift_count']:>7}"
+                f"  {run['started_at_utc']:<21}{run['outcome']:<13}"
+                f"{run['item_count'] if run['item_count'] is not None else '-':>7}"
+                f"{run['schema_drift_count']:>7}"
             )
     return alert.EXIT_OK
 
