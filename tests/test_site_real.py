@@ -76,33 +76,33 @@ class TestRealCorpus(unittest.TestCase):
         # Merged reissues carry the id of their first span; the rest of the
         # chain is inside `updates`. Count the ids the outages account for.
         seen = []
-        for o in self.outages:
-            seen.append(o.id)
+        for outage in self.outages:
+            seen.append(outage.id)
         self.assertEqual(len(seen), len(set(seen)))
         # Every outage on the site came from a notice that is a lift/escalator.
         self.assertTrue(set(seen) <= wanted)
         # And every such span is either an outage or folded into one.
-        folded = sum(len(o.updates) for o in self.outages)
+        folded = sum(len(outage.updates) for outage in self.outages)
         self.assertEqual(len(seen) + folded, len(wanted))
 
     def test_the_shards_add_up_to_the_headline(self):
-        for ym in self.data["months"]:
-            n = self.data["national"][ym]
+        for year_month in self.data["months"]:
+            national = self.data["national"][year_month]
             listed = set()
             for code in self.data["stations"]:
                 text = (self.site / "h" / f"{code}.js").read_text(encoding="utf-8")
                 shard = json.loads(text.split("= ", 1)[1].rstrip(";\n"))
-                for k in shard.get(ym, []):
+                for k in shard.get(year_month, []):
                     listed.add(k[0])
-            self.assertEqual(len(listed), n[1], ym)
+            self.assertEqual(len(listed), national[1], year_month)
 
     def test_the_station_list_and_the_stats_agree(self):
         for code, per_month in self.data["stats"].items():
             self.assertIn(code, self.data["stations"])
-            for ym, m in per_month.items():
-                year, month = int(ym[:4]), int(ym[5:7])
-                self.assertEqual(len(m[0]), calendar.monthrange(year, month)[1])
-                self.assertGreater(m[1] + m[2], 0)
+            for year_month, month_stats in per_month.items():
+                year, month = int(year_month[:4]), int(year_month[5:7])
+                self.assertEqual(len(month_stats[0]), calendar.monthrange(year, month)[1])
+                self.assertGreater(month_stats[1] + month_stats[2], 0)
 
     def test_the_first_day_of_collection_is_no_data_before_it_and_data_after(self):
         cells = self.data["blank"]["2026-08"]
@@ -126,19 +126,20 @@ class TestRealCorpus(unittest.TestCase):
         self.assertEqual(missed, [])
 
     def test_the_feeds_and_the_csv_carry_what_the_site_carries(self):
-        ns = {"a": "http://www.w3.org/2005/Atom"}
-        national = ET.parse(self.site / "feed.xml").getroot().findall("a:entry", ns)
+        namespaces = {"a": "http://www.w3.org/2005/Atom"}
+        national = ET.parse(self.site / "feed.xml").getroot().findall("a:entry", namespaces)
         self.assertEqual(len(national), min(len(self.outages), render.FEED_ENTRIES))
         per_station = 0
         for code in self.data["stations"]:
             feed = ET.parse(self.site / "s" / f"{self.data['slugs'][code]}.xml").getroot()
-            per_station += len(feed.findall("a:entry", ns))
+            per_station += len(feed.findall("a:entry", namespaces))
         self.assertEqual(per_station, len(self.outages))
         text = (self.site / "outages.csv").read_text(encoding="utf-8")
         rows = list(csv.DictReader(io.StringIO(text)))
         self.assertEqual(len(rows), len(self.outages))
         self.assertEqual(
-            sum(1 for r in rows if r["ongoing"] == "1"), sum(o.ongoing for o in self.outages)
+            sum(1 for r in rows if r["ongoing"] == "1"),
+            sum(outage.ongoing for outage in self.outages),
         )
 
 
@@ -164,20 +165,21 @@ class TestAccessVerdictsOnTheRealCorpus(unittest.TestCase):
 
     def test_every_notice_gets_a_verdict(self):
         states = {"lost", "alternative", "escalator", "unknown"}
-        for o in self.outages:
-            result = self.facts.verdict(o.code, o.kind, o.text)
-            self.assertIn(result.state, states, o.head)
+        for outage in self.outages:
+            result = self.facts.verdict(outage.code, outage.kind, outage.text)
+            self.assertIn(result.state, states, outage.head)
 
     def test_no_outage_claims_an_alternative_without_a_reviewed_entry(self):
-        for o in self.outages:
-            result = self.facts.verdict(o.code, o.kind, o.text)
+        for outage in self.outages:
+            result = self.facts.verdict(outage.code, outage.kind, outage.text)
             if result.state != "alternative":
                 continue
             for platform in result.platforms:
                 self.assertIn(
-                    (o.code, platform),
+                    (outage.code, platform),
                     access_model.STEP_FREE_ALTERNATIVES,
-                    f"{o.code} platform {platform} claimed an alternative that nobody reviewed",
+                    f"{outage.code} platform {platform} claimed an alternative "
+                    "that nobody reviewed",
                 )
 
     def test_every_reviewed_alternative_still_matches_the_live_page(self):
@@ -197,10 +199,12 @@ class TestAccessVerdictsOnTheRealCorpus(unittest.TestCase):
             )
 
     def test_an_escalator_never_removes_step_free_access(self):
-        for o in self.outages:
-            if o.kind != "escalator":
+        for outage in self.outages:
+            if outage.kind != "escalator":
                 continue
-            self.assertEqual(self.facts.verdict(o.code, o.kind, o.text).state, "escalator")
+            self.assertEqual(
+                self.facts.verdict(outage.code, outage.kind, outage.text).state, "escalator"
+            )
 
     def test_an_escalator_notice_only_lands_where_the_page_claims_a_lift(self):
         # An escalator that is the only powered way up is the one escalator
@@ -208,13 +212,14 @@ class TestAccessVerdictsOnTheRealCorpus(unittest.TestCase):
         # shape. notes/site.md § The grade is lift availability. A station
         # missing from the snapshot is "unknown", not "no", and is the previous
         # test's failure rather than this one's.
-        for o in self.outages:
-            if o.kind != "escalator":
+        for outage in self.outages:
+            if outage.kind != "escalator":
                 continue
             self.assertNotEqual(
-                self.facts.has_lift(o.code),
+                self.facts.has_lift(outage.code),
                 "no",
-                f"{o.station} ({o.code}) has an escalator notice and a page that claims no "
+                f"{outage.station} ({outage.code}) has an escalator notice "
+                "and a page that claims no "
                 "lift: the only-powered-way-up case. Build the rule in "
                 "lift_site.model.station_month rather than loosening this test.",
             )
@@ -222,66 +227,68 @@ class TestAccessVerdictsOnTheRealCorpus(unittest.TestCase):
     def test_every_station_with_a_lift_notice_is_in_the_snapshot(self):
         # locationCodes and irishrail.ie's stationCode are the same code space.
         # If that ever stops being true this is where it shows up.
-        missing = sorted({o.code for o in self.outages} - set(self.facts.stations))
+        missing = sorted({outage.code for outage in self.outages} - set(self.facts.stations))
         self.assertEqual(missing, [], "notice codes with no station in the snapshot")
 
     def test_the_kept_platform_note_never_overclaims(self):
         # Issue #31's weaker claim, held to the same one-directional rule: the
         # sentence is on the live page, and neither the notice nor the page puts
         # the platform behind a lift.
-        for o in self.outages:
-            station = self.facts.station(o.code)
-            result = self.facts.verdict(o.code, o.kind, o.text)
+        for outage in self.outages:
+            station = self.facts.station(outage.code)
+            result = self.facts.verdict(outage.code, outage.kind, outage.text)
             if "kept step-free access" not in result.detail:
                 continue
-            self.assertEqual(result.state, "lost", o.head)
-            self.assertNotIn(access_model.ALL_PLATFORMS, station.lift_platforms, o.head)
+            self.assertEqual(result.state, "lost", outage.head)
+            self.assertNotIn(access_model.ALL_PLATFORMS, station.lift_platforms, outage.head)
             for platform, sentence in access_model.step_free_platforms(station):
                 if f'"{sentence}"' not in result.detail:
                     continue
-                self.assertIn(sentence, station.platform_access, o.head)
-                self.assertNotIn(platform, result.platforms, o.head)
-                self.assertNotIn(platform, station.lift_platforms, o.head)
-                self.assertNotIn(platform, access_model.affected_platforms(o.text), o.head)
+                self.assertIn(sentence, station.platform_access, outage.head)
+                self.assertNotIn(platform, result.platforms, outage.head)
+                self.assertNotIn(platform, station.lift_platforms, outage.head)
+                self.assertNotIn(
+                    platform, access_model.affected_platforms(outage.text), outage.head
+                )
 
     def test_only_a_lost_verdict_says_a_platform_kept_access(self):
-        for o in self.outages:
-            result = self.facts.verdict(o.code, o.kind, o.text)
+        for outage in self.outages:
+            result = self.facts.verdict(outage.code, outage.kind, outage.text)
             if result.state != "lost":
-                self.assertNotIn("kept step-free access", result.detail, o.head)
+                self.assertNotIn("kept step-free access", result.detail, outage.head)
 
     def test_every_escalator_verdict_names_who_lost_a_way_up(self):
         # Issue #33: the deduction alone read as nothing happened.
-        for o in self.outages:
-            if o.kind == "escalator":
-                detail = self.facts.verdict(o.code, o.kind, o.text).detail
-                self.assertIn("did lose a way up", detail, o.head)
-                self.assertIn("Irish Rail's page", detail, o.head)
+        for outage in self.outages:
+            if outage.kind == "escalator":
+                detail = self.facts.verdict(outage.code, outage.kind, outage.text).detail
+                self.assertIn("did lose a way up", detail, outage.head)
+                self.assertIn("Irish Rail's page", detail, outage.head)
 
     def test_every_quoted_sentence_is_on_the_live_page(self):
         # Both legs now: the #31 check above reads only platformAccess.
-        for o in self.outages:
-            station = self.facts.station(o.code)
-            detail = self.facts.verdict(o.code, o.kind, o.text).detail
+        for outage in self.outages:
+            station = self.facts.station(outage.code)
+            detail = self.facts.verdict(outage.code, outage.kind, outage.text).detail
             prose = " ".join(f"{station.platform_access} {station.ticket_office_access}".split())
             for quote in re.findall(r'"([^"]+)"', detail):
-                self.assertIn(" ".join(quote.split()), prose, o.head)
+                self.assertIn(" ".join(quote.split()), prose, outage.head)
 
     def test_an_entrance_lift_is_lost_only_where_the_page_puts_a_lift_there(self):
-        for o in self.outages:
-            result = self.facts.verdict(o.code, o.kind, o.text)
-            if o.kind == "lift" and result.leg == access_model.ENTRANCE_LEG:
-                station = self.facts.station(o.code)
+        for outage in self.outages:
+            result = self.facts.verdict(outage.code, outage.kind, outage.text)
+            if outage.kind == "lift" and result.leg == access_model.ENTRANCE_LEG:
+                station = self.facts.station(outage.code)
                 if result.state == "lost":
-                    self.assertTrue(access_model.entrance_lift(station), o.head)
+                    self.assertTrue(access_model.entrance_lift(station), outage.head)
                 else:
-                    self.assertEqual(result.state, "unknown", o.head)
+                    self.assertEqual(result.state, "unknown", outage.head)
 
     def test_no_verdict_says_a_lift_remained(self):
-        for o in self.outages:
-            detail = self.facts.verdict(o.code, o.kind, o.text).detail.lower()
+        for outage in self.outages:
+            detail = self.facts.verdict(outage.code, outage.kind, outage.text).detail.lower()
             for phrase in ("still had", "remains", "was working", "available", "unaffected"):
-                self.assertNotIn(phrase, detail, o.head)
+                self.assertNotIn(phrase, detail, outage.head)
 
     def test_the_overlap_flag_is_set_from_the_stations_own_rows(self):
         # Asserted against what the station's own rows say, not against today's
@@ -289,24 +296,24 @@ class TestAccessVerdictsOnTheRealCorpus(unittest.TestCase):
         # up), so the first real overlap turns the sentence and not this test.
         months = model.month_list(model.COLLECTION_START, max(self.now, self.until))
         by_code = {}
-        for o in self.outages:
-            by_code.setdefault(o.code, []).append(o)
+        for outage in self.outages:
+            by_code.setdefault(outage.code, []).append(outage)
         for code, outages in by_code.items():
-            if not any(o.kind == "escalator" for o in outages):
+            if not any(outage.kind == "escalator" for outage in outages):
                 continue
             # Its own interval arithmetic, not render's, so a wrong _overlaps
             # shows up here: listed at the same instant, or both still up.
             expected = {
-                o.id: o.kind == "escalator"
+                outage.id: outage.kind == "escalator"
                 and any(
-                    x.kind == "lift"
+                    other.kind == "lift"
                     and (
-                        max(x.first_seen, o.first_seen) < min(x.end, o.end)
-                        or (x.ongoing and o.ongoing)
+                        max(other.first_seen, outage.first_seen) < min(other.end, outage.end)
+                        or (other.ongoing and outage.ongoing)
                     )
-                    for x in outages
+                    for other in outages
                 )
-                for o in outages
+                for outage in outages
             }
             by_month = render.shard(outages, months, self.until, self.facts)
             for rows in by_month.values():
@@ -321,11 +328,11 @@ class TestAccessVerdictsOnTheRealCorpus(unittest.TestCase):
 
     def test_the_verdict_reaches_the_shard(self):
         months = model.month_list(model.COLLECTION_START, max(self.now, self.until))
-        for o in self.outages[:5]:
-            by_month = render.shard([o], months, self.until, self.facts)
+        for outage in self.outages[:5]:
+            by_month = render.shard([outage], months, self.until, self.facts)
             records = [r for rows in by_month.values() for r in rows]
-            self.assertTrue(records, o.head)
-            self.assertIsNotNone(records[0][13], o.head)
+            self.assertTrue(records, outage.head)
+            self.assertIsNotNone(records[0][13], outage.head)
 
 
 SURVEY_PATH = Path(DATA_DIR) / survey.SURVEY_DIR if DATA_DIR else None
@@ -375,46 +382,48 @@ class TestTheSurveyOnTheRealCorpus(unittest.TestCase):
         # reads the diff, which is what a page-sourced fact is for.
         for code, observations in self.survey.observations.items():
             station = self.facts.station(code)
-            for o in observations:
-                if o.source.get("kind") != "irishrail-page":
+            for outage in observations:
+                if outage.source.get("kind") != "irishrail-page":
                     continue
-                field = o.source["field"]
+                field = outage.source["field"]
                 prose = (
                     station.platform_access
                     if field == "platformAccess"
                     else station.ticket_office_access
                 )
-                quote = " ".join(o.source["quote"].split())
+                quote = " ".join(outage.source["quote"].split())
                 if quote:
-                    self.assertIn(quote, " ".join(prose.split()), f"{code} line {o.line}")
+                    self.assertIn(quote, " ".join(prose.split()), f"{code} line {outage.line}")
                 else:
-                    self.assertEqual(access_model._sentences(prose), [], f"{code} line {o.line}")
+                    self.assertEqual(
+                        access_model._sentences(prose), [], f"{code} line {outage.line}"
+                    )
 
     def test_a_seeded_station_reads_the_page_the_way_the_prose_does(self):
-        for code, (g, _) in self.graphs.items():
+        for code, (station_graph, _) in self.graphs.items():
             station = self.facts.station(code)
             self.assertEqual(
-                set(graph.lift_platforms(g)),
+                set(graph.lift_platforms(station_graph)),
                 set(station.lift_platforms) - {access_model.ALL_PLATFORMS},
                 code,
             )
-            if g.complete:
+            if station_graph.complete:
                 page = {label for label, _ in access_model.step_free_platforms(station)}
-                self.assertTrue(page <= set(graph.step_free_platforms(g)), code)
+                self.assertTrue(page <= set(graph.step_free_platforms(station_graph)), code)
 
     def test_the_graph_never_says_more_than_the_prose_unless_a_person_did(self):
         human = {"survey", "irishrail-support", "foi", "photo"}
         for code, kind, _, text in self.notices:
             if code not in self.graphs:
                 continue
-            g, _ = self.graphs[code]
-            ours = graph.verdict(g, kind, text)
+            station_graph, _ = self.graphs[code]
+            ours = graph.verdict(station_graph, kind, text)
             theirs = self.facts.verdict(code, kind, text)
             if ours.state == "alternative":
                 confirmed = any(
-                    e.source.get("kind") in human
-                    for e in g.edges.values()
-                    if e.confidence in graph.CONFIRMED
+                    edge.source.get("kind") in human
+                    for edge in station_graph.edges.values()
+                    if edge.confidence in graph.CONFIRMED
                 )
                 self.assertTrue(theirs.state == "alternative" or confirmed, (code, ours.detail))
             if ours.state == "lost" and theirs.state == "lost":
@@ -437,8 +446,8 @@ class TestTheSurveyOnTheRealCorpus(unittest.TestCase):
             if code not in self.graphs:
                 continue
             quotes = {
-                " ".join(str(o.source.get("quote", "")).split())
-                for o in self.survey.observations[code]
+                " ".join(str(outage.source.get("quote", "")).split())
+                for outage in self.survey.observations[code]
             }
             detail = graph.verdict(self.graphs[code][0], kind, text).detail
             for quote in re.findall(r'"([^"]+)"', detail):

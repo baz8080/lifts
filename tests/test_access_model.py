@@ -883,14 +883,14 @@ class ALiftOnTheWayIn(unittest.TestCase):
         # is the right one: platform 2 lost, platform 1 kept.
         prose = "Level to platform 1\nLift from the concourse to platform 2"
         lift_platforms, claims, denies = model.read_platform_access(prose)
-        st = station("ATHY")._replace(
+        athy = station("ATHY")._replace(
             platform_access=prose,
             lift_platforms=lift_platforms,
             claims_lift=claims,
             denies_lift=denies,
         )
-        self.assertIsNone(model.entrance_lift_sentence(st))
-        result = model.verdict(st, "lift", "The lift at the concourse is out of service.")
+        self.assertIsNone(model.entrance_lift_sentence(athy))
+        result = model.verdict(athy, "lift", "The lift at the concourse is out of service.")
         self.assertEqual((result.state, result.leg, result.platforms), ("lost", "entrance", ("2",)))
         self.assertIn("Platform 2 is reached by lift", result.detail)
         # Pearse's entrance sentence names no platform and stays an entrance lift.
@@ -922,8 +922,8 @@ class WhoAnEscalatorOutageAffected(unittest.TestCase):
     """The deduction says who lost nothing; the rest says who did, and what the
     page puts on the same leg. Issue #33."""
 
-    def verdict(self, code, text, **kw):
-        result = model.verdict(station(code), "escalator", text, **kw)
+    def verdict(self, code, text, **kwargs):
+        result = model.verdict(station(code), "escalator", text, **kwargs)
         self.assertEqual(result.state, "escalator")
         return result
 
@@ -1093,8 +1093,8 @@ class WhoAnEscalatorOutageAffected(unittest.TestCase):
             ("ATHY", "The escalator at platform 1 is out."),
         )
         for code, text in cases:
-            st = station(code)
-            prose = f"{st.platform_access}\n{st.ticket_office_access}"
+            station_facts = station(code)
+            prose = f"{station_facts.platform_access}\n{station_facts.ticket_office_access}"
             quotes = re.findall(r'"([^"]+)"', self.verdict(code, text).detail)
             self.assertTrue(quotes, code)
             for quote in quotes:

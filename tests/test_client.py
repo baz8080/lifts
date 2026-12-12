@@ -28,7 +28,7 @@ class FakeResponse:
     def __enter__(self):
         return self
 
-    def __exit__(self, *a):
+    def __exit__(self, *args):
         return False
 
 
@@ -43,36 +43,36 @@ class TestMessagesClient(unittest.TestCase):
     def test_401_raises_auth_error_with_status(self):
         client = MessagesClient(sleep=lambda s: None)
         with mock.patch("urllib.request.urlopen", side_effect=_http_error(401)):
-            with self.assertRaises(AuthError) as cm:
+            with self.assertRaises(AuthError) as caught:
                 client.get_messages_raw()
-        self.assertEqual(cm.exception.status, 401)
+        self.assertEqual(caught.exception.status, 401)
 
     def test_403_raises_auth_error(self):
         client = MessagesClient(sleep=lambda s: None)
         with mock.patch("urllib.request.urlopen", side_effect=_http_error(403)):
-            with self.assertRaises(AuthError) as cm:
+            with self.assertRaises(AuthError) as caught:
                 client.get_messages_raw()
-        self.assertEqual(cm.exception.status, 403)
+        self.assertEqual(caught.exception.status, 403)
 
     def test_500_raises_transient_error_with_status(self):
         client = MessagesClient(retries=1, sleep=lambda s: None)
         with mock.patch("urllib.request.urlopen", side_effect=_http_error(500)):
-            with self.assertRaises(TransientError) as cm:
+            with self.assertRaises(TransientError) as caught:
                 client.get_messages_raw()
-        self.assertEqual(cm.exception.status, 500)
+        self.assertEqual(caught.exception.status, 500)
 
     def test_network_failure_raises_transient_error_with_no_status(self):
         client = MessagesClient(retries=1, sleep=lambda s: None)
         with mock.patch("urllib.request.urlopen", side_effect=TimeoutError("timed out")):
-            with self.assertRaises(TransientError) as cm:
+            with self.assertRaises(TransientError) as caught:
                 client.get_messages_raw()
-        self.assertIsNone(cm.exception.status)
+        self.assertIsNone(caught.exception.status)
 
     def test_retries_transient_before_succeeding(self):
         client = MessagesClient(retries=3, sleep=lambda s: None)
         calls = {"n": 0}
 
-        def flaky(*a, **k):
+        def flaky(*args, **kwargs):
             calls["n"] += 1
             if calls["n"] < 3:
                 raise _http_error(503)

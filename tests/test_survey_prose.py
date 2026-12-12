@@ -11,8 +11,8 @@ from tests.test_survey_graph import build, line
 
 class Layout(unittest.TestCase):
     def test_the_toy_station_reads_as_promised(self):
-        g, _ = build()
-        text = prose.render(g)
+        station_graph, _ = build()
+        text = prose.render(station_graph)
         self.assertIn("Getting to the platforms without steps", text)
         self.assertIn(
             "Platform 1: yes. A level walk to the booking hall, then a level walk to platform 1.",
@@ -35,7 +35,7 @@ class Layout(unittest.TestCase):
         self.assertIn("Still to record", text)
 
     def test_a_platform_with_no_step_free_way_says_no_and_how_it_is_reached(self):
-        g, _ = build(
+        station_graph, _ = build(
             [
                 line({"type": "retract", "id": "to-p1", "of": "edge"}),
                 line(
@@ -50,21 +50,21 @@ class Layout(unittest.TestCase):
                 ),
             ]
         )
-        text = prose.render(g)
+        text = prose.render(station_graph)
         self.assertIn("Platform 1: no. It is reached by stairs from the booking hall.", text)
 
     def test_a_confirmed_way_round_the_lift_is_said(self):
-        g, _ = build(
+        station_graph, _ = build(
             [line({"type": "edge", "id": "ramp-p3", "mode": "ramp", "from": "hall", "to": "p3"})]
         )
-        text = prose.render(g)
+        text = prose.render(station_graph)
         self.assertIn(
             "Platform 3: yes. A level walk to the booking hall, then a ramp to platform 3.", text
         )
 
     def test_a_page_only_route_is_said_to_be_unconfirmed(self):
-        g, _ = build([line({"type": "retract", "id": "lift-to-p3", "of": "edge"})])
-        text = prose.render(g)
+        station_graph, _ = build([line({"type": "retract", "id": "lift-to-p3", "of": "edge"})])
+        text = prose.render(station_graph)
         self.assertIn(
             "Platform 3: yes, though nobody has confirmed the route. A level walk "
             "to the booking hall, then a ramp to platform 3.",
@@ -72,7 +72,7 @@ class Layout(unittest.TestCase):
         )
 
     def test_an_unsurveyed_way_in_is_said_as_not_yet_recorded(self):
-        g, _ = build(
+        station_graph, _ = build(
             [
                 line(
                     {
@@ -85,18 +85,20 @@ class Layout(unittest.TestCase):
                 )
             ]
         )
-        text = prose.render(g)
+        text = prose.render(station_graph)
         self.assertIn("is not yet recorded", text)
         self.assertIn("Platform 1: yes.", text)
 
     def test_every_mode_and_kind_present_appears_in_the_output(self):
         for code in PROSE:
             lines = seed.observations(station(code), "irishrail-20260901.jsonl")
-            g, _ = graph.replay([survey.observation(o, i + 1) for i, o in enumerate(lines)])
-            text = prose.render(g, station(code))
-            for edge in g.edges.values():
+            station_graph, _ = graph.replay(
+                [survey.observation(o, i + 1) for i, o in enumerate(lines)]
+            )
+            text = prose.render(station_graph, station(code))
+            for edge in station_graph.edges.values():
                 self.assertIn(prose.WORDS[edge.mode].split()[-1], text, (code, edge.id))
-            for node in g.nodes.values():
+            for node in station_graph.nodes.values():
                 if node.kind == "platform":
                     self.assertIn(f"Platform {node.platform}", text, code)
             self.assertNotIn("\u2014", text)

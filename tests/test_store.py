@@ -38,8 +38,8 @@ class StoreTestCase(QuietTestCase):
 
     def _listings(self, key):
         return [
-            (r["opened_at_utc"], r["last_seen_at_utc"], r["closed_at_utc"])
-            for r in self.store.conn.execute(
+            (row["opened_at_utc"], row["last_seen_at_utc"], row["closed_at_utc"])
+            for row in self.store.conn.execute(
                 """SELECT l.* FROM listings l JOIN messages m ON m.id = l.message_id
                    WHERE m.identity_key = ? ORDER BY l.opened_at_utc, l.id""",
                 (key,),
@@ -68,10 +68,10 @@ class TestWriteRaw(StoreTestCase):
     def test_a_line_cut_off_by_a_power_cut_does_not_take_the_next_one_with_it(self):
         path = self.data_dir / "raw" / "messages-20260808.jsonl"
         append_raw(self.data_dir, "run-1", "2026-08-08T12:00:00Z", 200, "[]", None)
-        with path.open("a", encoding="utf-8") as f:
-            f.write('{"body": "[{\\"head')
+        with path.open("a", encoding="utf-8") as log_file:
+            log_file.write('{"body": "[{\\"head')
         append_raw(self.data_dir, "run-3", "2026-08-08T13:00:00Z", 200, "[]", None)
-        replayed = [r["run_uuid"] for r in self.store.iter_raw_lines()]
+        replayed = [row["run_uuid"] for row in self.store.iter_raw_lines()]
         self.assertEqual(replayed, ["run-1", "run-3"])
         self.assertEqual(self.store.raw_decode_errors, 1)
 
@@ -277,8 +277,8 @@ class TestDiffAndUpdateMessages(StoreTestCase):
         diff = self._run([good, bad])
         self.assertEqual(diff["new"], 1)
         self.assertEqual(diff["unidentifiable"], 1)
-        n = self.store.conn.execute("SELECT COUNT(*) FROM unidentifiable_items").fetchone()[0]
-        self.assertEqual(n, 1)
+        count = self.store.conn.execute("SELECT COUNT(*) FROM unidentifiable_items").fetchone()[0]
+        self.assertEqual(count, 1)
 
     def test_unidentifiable_item_does_not_affect_other_open_messages(self):
         # A malformed item present alongside a genuinely still-open message

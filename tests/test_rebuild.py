@@ -132,8 +132,8 @@ class TestRebuildRoundTrip(QuietTestCase):
             append_raw(self.data_dir, *run)
         self.assertEqual(poll.run_rebuild(self.data_dir), 0)
         before = _snapshot(self.data_dir)
-        [b] = [m for m in before["messages"].values() if m["head"] == STATION_B["head"]]
-        self.assertEqual(b["reopen_count"], 1)
+        [station_b] = [m for m in before["messages"].values() if m["head"] == STATION_B["head"]]
+        self.assertEqual(station_b["reopen_count"], 1)
 
         # The second machine logged the same runs; git's conflict, resolved the
         # way CLAUDE.md says, is both copies through sort -u.

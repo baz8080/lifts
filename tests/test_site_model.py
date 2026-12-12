@@ -25,8 +25,8 @@ T0 = model.COLLECTION_START
 NOW = datetime(2026, 8, 20, 12, 0, tzinfo=UTC)
 
 
-def iso(dt):
-    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+def iso(instant):
+    return instant.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def lift(station="Athy", code="ATHY", planned=False, start="2026-08-01T09:00:00", **over):
@@ -132,15 +132,15 @@ class TestClassification(unittest.TestCase):
 class TestStation(SiteModelCase):
     def test_name_comes_from_the_stop_and_identity_from_the_code(self):
         self.poll(T0, [escalator()])
-        (o,) = self.load()
-        self.assertEqual((o.code, o.station), ("CNLLY", "Dublin Connolly"))
+        (outage,) = self.load()
+        self.assertEqual((outage.code, outage.station), ("CNLLY", "Dublin Connolly"))
 
     def test_the_head_is_the_fallback_when_a_notice_has_no_stops(self):
         item = lift(station="Athy")
         item["eventStops"] = []
         self.poll(T0, [item])
-        (o,) = self.load()
-        self.assertEqual(o.station, "Athy")
+        (outage,) = self.load()
+        self.assertEqual(outage.station, "Athy")
 
     def test_the_index_uses_the_newest_name_and_sorts_by_it(self):
         self.poll(T0, [lift(station="Athy", code="ATHY"), lift(station="Bray", code="BRAY")])
@@ -155,10 +155,10 @@ class TestListing(SiteModelCase):
         self.poll(T0 + timedelta(minutes=30), [lift()])
         gone = T0 + timedelta(minutes=60)
         self.drop(gone)
-        (o,) = self.load()
-        self.assertEqual((o.first_seen, o.end, o.ongoing), (T0, gone, False))
-        self.assertEqual(o.kind, "lift")
-        self.assertFalse(o.planned)
+        (outage,) = self.load()
+        self.assertEqual((outage.first_seen, outage.end, outage.ongoing), (T0, gone, False))
+        self.assertEqual(outage.kind, "lift")
+        self.assertFalse(outage.planned)
 
     def test_irish_rails_start_is_kept_but_is_not_the_listing(self):
         # Ballybrophy: "since 5 May", first listed 13 August. The claim is
@@ -166,17 +166,17 @@ class TestListing(SiteModelCase):
         self.poll(T0, [])
         seen = T0 + timedelta(days=5)
         self.poll(seen, [lift(start="2026-05-05T00:00:00")])
-        (o,) = self.load()
-        self.assertEqual(o.start, datetime(2026, 5, 4, 23, 0, tzinfo=UTC))
-        self.assertEqual(o.first_seen, seen)
+        (outage,) = self.load()
+        self.assertEqual(outage.start, datetime(2026, 5, 4, 23, 0, tzinfo=UTC))
+        self.assertEqual(outage.first_seen, seen)
 
     def test_a_notice_still_up_ends_at_the_horizon_not_the_clock(self):
         last = T0 + timedelta(hours=3)
         self.poll(T0, [lift()])
         self.poll(last, [lift()])
-        (o,) = self.load(now=NOW)
-        self.assertTrue(o.ongoing)
-        self.assertEqual(o.end, last)
+        (outage,) = self.load(now=NOW)
+        self.assertTrue(outage.ongoing)
+        self.assertEqual(outage.end, last)
         self.assertEqual(self.until, last)
 
     def test_the_horizon_ignores_runs_that_never_reached_the_feed(self):
@@ -187,7 +187,7 @@ class TestListing(SiteModelCase):
 
     def test_planned_and_escalator_flags(self):
         self.poll(T0, [lift(planned=True), escalator()])
-        by_kind = {o.kind: o for o in self.load()}
+        by_kind = {outage.kind: outage for outage in self.load()}
         self.assertTrue(by_kind["lift"].planned)
         self.assertFalse(by_kind["escalator"].planned)
 
@@ -205,12 +205,12 @@ class TestMergeEdits(SiteModelCase):
         )
         self.poll(edit, [reissued])
         self.poll(edit + timedelta(minutes=30), [reissued])
-        (o,) = self.load()
-        self.assertTrue(o.ongoing)
-        self.assertEqual(o.first_seen, T0)
-        self.assertIn("platforms 1 and 2", o.text)
-        self.assertEqual(len(o.updates), 1)
-        self.assertEqual(o.updates[0][0], edit)
+        (outage,) = self.load()
+        self.assertTrue(outage.ongoing)
+        self.assertEqual(outage.first_seen, T0)
+        self.assertIn("platforms 1 and 2", outage.text)
+        self.assertEqual(len(outage.updates), 1)
+        self.assertEqual(outage.updates[0][0], edit)
 
     def test_a_reissue_takes_the_earliest_start_and_the_newest_works_flag(self):
         # A corrected start changes the identity key too. The replaced notice
@@ -219,9 +219,9 @@ class TestMergeEdits(SiteModelCase):
         self.poll(T0, [lift(start="2026-08-05T09:00:00")])
         self.poll(T0 + timedelta(minutes=30), [reissued])
         self.poll(T0 + timedelta(minutes=60), [reissued])
-        (o,) = self.load()
-        self.assertEqual(o.start, datetime(2026, 8, 1, 8, 0, tzinfo=UTC))
-        self.assertTrue(o.planned)
+        (outage,) = self.load()
+        self.assertEqual(outage.start, datetime(2026, 8, 1, 8, 0, tzinfo=UTC))
+        self.assertTrue(outage.planned)
 
     def test_a_notice_that_comes_back_a_poll_later_is_a_separate_outage(self):
         self.poll(T0, [lift()])
@@ -229,7 +229,7 @@ class TestMergeEdits(SiteModelCase):
         self.poll(T0 + timedelta(days=1), [lift(start="2026-08-09T09:00:00")])
         outages = self.load()
         self.assertEqual(len(outages), 2)
-        self.assertEqual([o.ongoing for o in outages], [True, False])  # newest first
+        self.assertEqual([outage.ongoing for outage in outages], [True, False])  # newest first
 
     def test_the_same_notice_coming_back_is_two_outages_with_the_gap_intact(self):
         """The identity key is unchanged, so the collector reopens one row.
@@ -261,9 +261,9 @@ class TestMergeEdits(SiteModelCase):
         self.assertEqual(len(outages), 2)
         # The short second stretch would sit inside the grace on its own.
         self.assertLess(outages[0].end - outages[0].first_seen, model.PLANNED_GRACE)
-        for o in outages:
-            self.assertGreater(o.planned_total, model.PLANNED_GRACE)
-            self.assertTrue(all(counts for _, _, counts in model.day_marks(o, T0, NOW)))
+        for outage in outages:
+            self.assertGreater(outage.planned_total, model.PLANNED_GRACE)
+            self.assertTrue(all(counts for _, _, counts in model.day_marks(outage, T0, NOW)))
 
     def test_a_notice_reissued_and_reverted_counts_its_works_once(self):
         """A chain can hold two spans of one notice, and the grace is pooled
@@ -276,107 +276,122 @@ class TestMergeEdits(SiteModelCase):
             self.poll(T0 + timedelta(hours=12 * i), [reissued])
         for i in range(8, 12):
             self.poll(T0 + timedelta(hours=12 * i), [works])
-        (o,) = self.load(now=T0 + timedelta(days=7))
-        self.assertEqual(len(o.segments), 3)
-        self.assertEqual(o.planned_total, o.end - o.first_seen)
-        self.assertLess(o.planned_total, model.PLANNED_GRACE)
+        (outage,) = self.load(now=T0 + timedelta(days=7))
+        self.assertEqual(len(outage.segments), 3)
+        self.assertEqual(outage.planned_total, outage.end - outage.first_seen)
+        self.assertLess(outage.planned_total, model.PLANNED_GRACE)
 
     def test_a_reissue_merges_past_a_second_notice_still_up_at_the_station(self):
         # Two lifts listed at one station; one notice is reworded. The other,
         # still open, sorts between the closed notice and its replacement -
         # matching only against the newest chain would leave them unmerged.
-        b = lift(text="The lift at platform 2 is currently out of service.")
-        a = lift(
+        platform_two = lift(text="The lift at platform 2 is currently out of service.")
+        platform_one = lift(
             text="The lift at platform 1 is currently out of service.", start="2026-08-02T09:00:00"
         )
         edit = T0 + timedelta(minutes=30)
-        b2 = dict(b, head="Athy - Lifts out of order")
-        self.poll(T0, [b, a])
-        self.poll(edit, [a, b2])
-        self.poll(edit + timedelta(minutes=30), [a, b2])
+        platform_two_reworded = dict(platform_two, head="Athy - Lifts out of order")
+        self.poll(T0, [platform_two, platform_one])
+        self.poll(edit, [platform_one, platform_two_reworded])
+        self.poll(edit + timedelta(minutes=30), [platform_one, platform_two_reworded])
         outages = self.load()
         self.assertEqual(len(outages), 2)
-        merged = [o for o in outages if o.updates]
+        merged = [outage for outage in outages if outage.updates]
         self.assertEqual(len(merged), 1)
         self.assertEqual(merged[0].first_seen, T0)
         self.assertEqual(merged[0].updates[0][0], edit)
 
     def test_two_notices_up_at_once_at_one_station_stay_two(self):
-        a = lift(text="The lift at platform 1 is currently out of service.")
-        b = lift(
+        platform_one = lift(text="The lift at platform 1 is currently out of service.")
+        platform_two = lift(
             text="The lift at platform 2 is currently out of service.", start="2026-08-02T09:00:00"
         )
-        self.poll(T0, [a])
-        self.poll(T0 + timedelta(minutes=30), [a, b])
-        self.poll(T0 + timedelta(minutes=60), [b])
+        self.poll(T0, [platform_one])
+        self.poll(T0 + timedelta(minutes=30), [platform_one, platform_two])
+        self.poll(T0 + timedelta(minutes=60), [platform_two])
         self.assertEqual(len(self.load()), 2)
 
     def test_a_lift_and_an_escalator_never_merge(self):
         self.poll(T0, [lift(station="Dublin Pearse", code="PERSE")])
         self.poll(T0 + timedelta(minutes=30), [escalator(station="Dublin Pearse", code="PERSE")])
-        kinds = sorted(o.kind for o in self.load())
+        kinds = sorted(outage.kind for outage in self.load())
         self.assertEqual(kinds, ["escalator", "lift"])
 
 
 class TestStationMonth(SiteModelCase):
-    def cells(self, outages, ym="2026-08", now=NOW):
-        return model.station_month(outages, ym, now, self.until)
+    def cells(self, outages, year_month="2026-08", now=NOW):
+        return model.station_month(outages, year_month, now, self.until)
 
     def test_cells_cover_the_month_and_mark_what_was_not_watched(self):
         self.poll(T0, [lift()])
         self.drop(T0 + timedelta(days=2))
-        s = self.cells(self.load())
-        self.assertEqual(len(s["cells"]), 31)
+        station_month = self.cells(self.load())
+        self.assertEqual(len(station_month["cells"]), 31)
         # 1-7 August: before collection. 8-10: listed, the 10th only until the
         # horizon at 21:30. 11-20: no data (the 20th has begun by `now`, so it
         # is not "still to come"). 21 onwards is after `now`.
-        self.assertEqual(s["cells"][:7], "8" * 7)
-        self.assertEqual(s["cells"][7:10], "111")
-        self.assertEqual(s["cells"][10:20], "8" * 10)
-        self.assertEqual(s["cells"][20:], "9" * 11)
-        self.assertEqual((s["faults"], s["planned"]), (1, 0))
+        self.assertEqual(station_month["cells"][:7], "8" * 7)
+        self.assertEqual(station_month["cells"][7:10], "111")
+        self.assertEqual(station_month["cells"][10:20], "8" * 10)
+        self.assertEqual(station_month["cells"][20:], "9" * 11)
+        self.assertEqual((station_month["faults"], station_month["planned"]), (1, 0))
         # three of the three days watched were listed
-        self.assertEqual((s["observed"], s["against"], s["avail"]), (3, 3, 0))
-        self.assertIsNone(s["esc_cells"])
-        self.assertFalse(s["ongoing"])
+        self.assertEqual(
+            (station_month["observed"], station_month["against"], station_month["avail"]), (3, 3, 0)
+        )
+        self.assertIsNone(station_month["esc_cells"])
+        self.assertFalse(station_month["ongoing"])
 
     def test_days_before_collection_are_no_data_not_working_lifts(self):
         self.poll(T0, [lift(start="2025-05-14T09:00:00")])
-        s = self.cells(self.load())
-        self.assertEqual(s["cells"][:7], "8888888")
+        station_month = self.cells(self.load())
+        self.assertEqual(station_month["cells"][:7], "8888888")
 
     def test_a_quiet_station_month_is_clear_inside_the_window_only(self):
         self.poll(T0, [])
         self.poll(T0 + timedelta(days=1), [])
         self.load()
-        s = self.cells([])
-        self.assertEqual(s["cells"], "8888888" + "00" + "8" * 11 + "9" * 11)
-        self.assertEqual((s["observed"], s["against"], s["avail"], s["grade"]), (2, 0, 100, "A"))
+        station_month = self.cells([])
+        self.assertEqual(station_month["cells"], "8888888" + "00" + "8" * 11 + "9" * 11)
+        self.assertEqual(
+            (
+                station_month["observed"],
+                station_month["against"],
+                station_month["avail"],
+                station_month["grade"],
+            ),
+            (2, 0, 100, "A"),
+        )
 
     def test_a_fault_beats_planned_works_and_an_escalator_gets_its_own_bar(self):
         fault = lift(text="The lift is currently out of service.", start="2026-08-02T00:00:00")
         self.poll(T0, [lift(planned=True), escalator(), fault])
         self.poll(T0 + timedelta(hours=2), [lift(planned=True), escalator(), fault])
         outages = self.load()
-        s = self.cells(outages)
-        self.assertEqual(s["cells"][7], "1")
+        station_month = self.cells(outages)
+        self.assertEqual(station_month["cells"][7], "1")
         # The escalator never paints the lift bar: it has one of its own.
-        self.assertEqual(s["esc_cells"][7], "1")
-        s = self.cells([o for o in outages if o.kind == "escalator" or o.planned])
-        self.assertEqual((s["cells"][7], s["esc_cells"][7]), ("5", "1"))
-        s = self.cells([o for o in outages if o.planned])
-        self.assertEqual(s["cells"][7], "5")
-        self.assertIsNone(s["esc_cells"])
+        self.assertEqual(station_month["esc_cells"][7], "1")
+        station_month = self.cells(
+            [outage for outage in outages if outage.kind == "escalator" or outage.planned]
+        )
+        self.assertEqual((station_month["cells"][7], station_month["esc_cells"][7]), ("5", "1"))
+        station_month = self.cells([outage for outage in outages if outage.planned])
+        self.assertEqual(station_month["cells"][7], "5")
+        self.assertIsNone(station_month["esc_cells"])
 
     def test_an_escalator_notice_paints_its_own_bar_and_not_the_grade(self):
         # Pearse in August 2026 graded F on an escalator alone, beside a line
         # saying the outage did not remove step-free access (issue #32).
         self.poll(T0, [escalator(station="Dublin Pearse", code="PERSE")])
         self.poll(T0 + timedelta(days=2), [escalator(station="Dublin Pearse", code="PERSE")])
-        s = self.cells(self.load())
-        self.assertEqual(set(s["cells"]) - set("89"), {"0"})
-        self.assertEqual(s["esc_cells"][7:10], "111")
-        self.assertEqual((s["against"], s["avail"], s["grade"]), (0, 100, "A"))
+        station_month = self.cells(self.load())
+        self.assertEqual(set(station_month["cells"]) - set("89"), {"0"})
+        self.assertEqual(station_month["esc_cells"][7:10], "111")
+        self.assertEqual(
+            (station_month["against"], station_month["avail"], station_month["grade"]),
+            (0, 100, "A"),
+        )
 
     def test_a_lift_beside_an_escalator_counts_only_the_lifts_days(self):
         esc = escalator(station="Dublin Pearse", code="PERSE")
@@ -384,32 +399,47 @@ class TestStationMonth(SiteModelCase):
         self.poll(T0 + timedelta(minutes=30), [esc])
         self.poll(T0 + timedelta(hours=1), [esc])
         self.poll(T0 + timedelta(days=2), [esc])
-        s = self.cells(self.load())
-        self.assertEqual((s["cells"][7:10], s["esc_cells"][7:10]), ("100", "111"))
-        self.assertEqual((s["observed"], s["against"], s["avail"], s["grade"]), (3, 1, 66, "E"))
+        station_month = self.cells(self.load())
+        self.assertEqual(
+            (station_month["cells"][7:10], station_month["esc_cells"][7:10]), ("100", "111")
+        )
+        self.assertEqual(
+            (
+                station_month["observed"],
+                station_month["against"],
+                station_month["avail"],
+                station_month["grade"],
+            ),
+            (3, 1, 66, "E"),
+        )
 
     def test_planned_works_are_excused_for_a_week_and_not_a_day_longer(self):
         short = model.PLANNED_GRACE - timedelta(hours=1)
         self.poll(T0, [lift(planned=True)])
         self.poll(T0 + short, [lift(planned=True)])
         self.drop(T0 + short + timedelta(minutes=30))
-        s = self.cells(self.load())
-        self.assertEqual(s["cells"][7:15], "5" * 8)
-        self.assertEqual((s["against"], s["avail"], s["grade"]), (0, 100, "A"))
+        station_month = self.cells(self.load())
+        self.assertEqual(station_month["cells"][7:15], "5" * 8)
+        self.assertEqual(
+            (station_month["against"], station_month["avail"], station_month["grade"]),
+            (0, 100, "A"),
+        )
 
         self.setUp()
         long = model.PLANNED_GRACE + timedelta(hours=1)
         self.poll(T0, [lift(planned=True)])
         self.poll(T0 + long, [lift(planned=True)])
         self.drop(T0 + long + timedelta(minutes=30))
-        s = self.cells(self.load())
+        station_month = self.cells(self.load())
         # an hour past the grace and every day of it counts, the first week
         # included; the closing poll falls after Dublin midnight, so nine days
         # carry the notice rather than the short run's eight
         # ... and they change colour with it: one blue for works that count and
         # works that do not said opposite things in the same shade.
-        self.assertEqual(s["cells"][7:16], "6" * 9)
-        self.assertEqual((s["against"], s["avail"], s["grade"]), (9, 0, "F"))
+        self.assertEqual(station_month["cells"][7:16], "6" * 9)
+        self.assertEqual(
+            (station_month["against"], station_month["avail"], station_month["grade"]), (9, 0, "F")
+        )
 
     def test_a_day_carries_the_worst_of_what_was_listed_on_it(self):
         """Three shades can share a day now, so the ranking is explicit.
@@ -441,10 +471,10 @@ class TestStationMonth(SiteModelCase):
         self.poll(T0, [])
         self.poll(T0 + timedelta(hours=1), [lift()])
         outages = self.load()
-        s = self.cells(outages)
-        self.assertEqual(s["faults"], 1)
-        self.assertEqual(s["cells"][7], "1")
-        self.assertTrue(s["ongoing"])
+        station_month = self.cells(outages)
+        self.assertEqual(station_month["faults"], 1)
+        self.assertEqual(station_month["cells"][7], "1")
+        self.assertTrue(station_month["ongoing"])
         self.assertEqual(model.national_month(outages, "2026-08", NOW, self.until)["avail"], 0)
         self.assertEqual(len(render.shard(outages, ["2026-08"], self.until)["2026-08"]), 1)
 
@@ -459,13 +489,13 @@ class TestStationMonth(SiteModelCase):
         self.poll(swap + timedelta(minutes=30), [fault])
         self.poll(swap + timedelta(days=1), [fault])
         outages = self.load()
-        (o,) = outages
-        self.assertFalse(o.planned)
-        s = self.cells(outages)
-        self.assertEqual(s["cells"][7:9], "55")  # 8-9 Aug: planned works only
+        (outage,) = outages
+        self.assertFalse(outage.planned)
+        station_month = self.cells(outages)
+        self.assertEqual(station_month["cells"][7:9], "55")  # 8-9 Aug: planned works only
         # 10 Aug carries both notices and a fault beats planned works; 11 Aug
         # is the fault alone. Before the fix all five days read as faults.
-        self.assertEqual(s["cells"][9:11], "11")
+        self.assertEqual(station_month["cells"][9:11], "11")
 
     def test_a_day_past_the_build_clock_counts_against_nothing(self):
         """The bar stops at `now`; the window stops at the horizon. The Pi
@@ -478,11 +508,11 @@ class TestStationMonth(SiteModelCase):
         outages = self.load()
         # the horizon is two days past the build clock, so two listed days are
         # drawn as still to come and are not among the days that were watched
-        s = self.cells(outages, now=T0 + timedelta(days=1))
-        self.assertEqual(s["cells"][9:11], "99")
-        self.assertLessEqual(s["against"], s["observed"])
-        self.assertEqual((s["observed"], s["against"]), (2, 2))
-        self.assertEqual((s["avail"], s["grade"]), (0, "F"))
+        station_month = self.cells(outages, now=T0 + timedelta(days=1))
+        self.assertEqual(station_month["cells"][9:11], "99")
+        self.assertLessEqual(station_month["against"], station_month["observed"])
+        self.assertEqual((station_month["observed"], station_month["against"]), (2, 2))
+        self.assertEqual((station_month["avail"], station_month["grade"]), (0, "F"))
 
     def test_planned_works_reissued_within_the_grace_still_run_past_it(self):
         """The grace is the notice's, not each folded segment's. Irish Rail
@@ -496,13 +526,13 @@ class TestStationMonth(SiteModelCase):
         # segments, neither of them longer than the grace on its own
         self.poll(swap + timedelta(minutes=30), [lift(planned=True, start="2026-08-13T09:00:00")])
         self.poll(swap + timedelta(days=5), [lift(planned=True, start="2026-08-13T09:00:00")])
-        (o,) = outages = self.load()
-        self.assertEqual(len(o.segments), 2)
-        for seg_start, seg_end, _ in o.segments:
+        (outage,) = outages = self.load()
+        self.assertEqual(len(outage.segments), 2)
+        for seg_start, seg_end, _ in outage.segments:
             self.assertLess(seg_end - seg_start, model.PLANNED_GRACE)
-        s = self.cells(outages)
-        self.assertEqual(s["avail"], 0)
-        self.assertEqual(s["grade"], "F")
+        station_month = self.cells(outages)
+        self.assertEqual(station_month["avail"], 0)
+        self.assertEqual(station_month["grade"], "F")
 
     def test_a_fault_after_the_works_does_not_retract_their_grace(self):
         """The grace is the works', measured over the planned segments alone.
@@ -516,12 +546,12 @@ class TestStationMonth(SiteModelCase):
         fault = lift(text="The lift is currently out of service.", start="2026-08-14T09:00:00")
         self.poll(swap + timedelta(minutes=30), [fault])
         self.poll(swap + timedelta(days=3), [fault])
-        (o,) = outages = self.load()
-        self.assertEqual(len(o.segments), 2)
-        s = self.cells(outages)
+        (outage,) = outages = self.load()
+        self.assertEqual(len(outage.segments), 2)
+        station_month = self.cells(outages)
         # the four fault days count; the seven of works do not
-        self.assertEqual(s["against"], 4)
-        self.assertEqual((s["avail"], s["grade"]), (60, "E"))
+        self.assertEqual(station_month["against"], 4)
+        self.assertEqual((station_month["avail"], station_month["grade"]), (60, "E"))
 
     def test_ongoing_is_only_true_in_the_horizons_month(self):
         self.poll(T0, [lift()])
@@ -549,16 +579,16 @@ class TestStationMonth(SiteModelCase):
         self.poll(T0 + timedelta(days=1), [lift()])
         self.poll(T0 + timedelta(days=1, hours=1), [lift()])
         outages = self.load()
-        n = model.national_month(outages, "2026-08", NOW, self.until)
-        self.assertEqual(n["stations"], 3)
-        self.assertEqual(n["outages"], 3)
-        self.assertEqual((n["faults"], n["planned"]), (3, 0))
+        national = model.national_month(outages, "2026-08", NOW, self.until)
+        self.assertEqual(national["stations"], 3)
+        self.assertEqual(national["outages"], 3)
+        self.assertEqual((national["faults"], national["planned"]), (3, 0))
         # Two days watched at each of the three stations. Athy is listed
         # throughout and Bray closed at the poll on the 9th having been listed
         # into it; Connolly's escalator is on its own bar and off the total. So
         # two of the six station-days are available, floored.
-        self.assertEqual(n["avail"], 33)
-        self.assertEqual(n["ongoing"], 1)
+        self.assertEqual(national["avail"], 33)
+        self.assertEqual(national["ongoing"], 1)
 
     def test_a_past_month_counts_the_stations_listed_when_it_ended(self):
         """Issue #36: the "still out when the month ended" tile read 0 for
@@ -573,9 +603,9 @@ class TestStationMonth(SiteModelCase):
         self.poll(datetime(2026, 9, 2, tzinfo=UTC), aug[:1])
         now = datetime(2026, 9, 3, tzinfo=UTC)
         outages = self.load(now=now)
-        n = model.national_month(outages, "2026-08", now, self.until)
-        self.assertEqual(n["stations"], 3)
-        self.assertEqual(n["ongoing"], 2)
+        national = model.national_month(outages, "2026-08", now, self.until)
+        self.assertEqual(national["stations"], 3)
+        self.assertEqual(national["ongoing"], 2)
         # and September's own count is only what is still up at the horizon
         self.assertEqual(model.national_month(outages, "2026-09", now, self.until)["ongoing"], 1)
 
@@ -618,14 +648,14 @@ class TestShard(SiteModelCase):
 
     def test_the_record_carries_both_clocks(self):
         self.poll(T0, [lift(start="2026-05-05T00:00:00")])
-        (o,) = self.load()
-        k = render.case_record(o)
+        (outage,) = self.load()
+        record = render.case_record(outage)
         # [id, kind, planned, first_seen, end, ongoing, start, listed_end, head, text, updates]
-        self.assertEqual(k[1], "lift")
-        self.assertEqual(k[3], "2026-08-08T22:30")  # Dublin wall-clock
-        self.assertEqual(k[6], "2026-05-05T00:00")  # as Irish Rail wrote it
-        self.assertEqual(k[5], 1)
-        self.assertEqual(k[7], "2026-12-31T23:59")  # still up: their end still means something
+        self.assertEqual(record[1], "lift")
+        self.assertEqual(record[3], "2026-08-08T22:30")  # Dublin wall-clock
+        self.assertEqual(record[6], "2026-05-05T00:00")  # as Irish Rail wrote it
+        self.assertEqual(record[5], 1)
+        self.assertEqual(record[7], "2026-12-31T23:59")  # still up: their end still means something
 
     def test_the_listed_end_goes_when_the_notice_does(self):
         # Irish Rail's end dates are placeholders near the end of the year. On
@@ -633,14 +663,17 @@ class TestShard(SiteModelCase):
         # works were still running; the notice coming down is the signal.
         self.poll(T0, [lift()])
         self.drop(T0 + timedelta(hours=1))
-        (o,) = self.load()
-        self.assertIsNone(render.case_record(o)[7])
+        (outage,) = self.load()
+        self.assertIsNone(render.case_record(outage)[7])
 
 
 class TestGrade(unittest.TestCase):
     def test_the_bands_meet_where_they_say_they_do(self):
         self.assertEqual(
-            [model.grade(a) for a in (100, 99, 95, 94, 90, 89, 75, 74, 50, 49, 0)],
+            [
+                model.grade(platform_one)
+                for platform_one in (100, 99, 95, 94, 90, 89, 75, 74, 50, 49, 0)
+            ],
             ["A", "B", "B", "C", "C", "D", "D", "E", "E", "F", "F"],
         )
 

@@ -65,8 +65,8 @@ class TheRepeatWindowOpensOnDelivery(QuietTestCase):
         self.assertTrue(self._send())
         self.assertTrue(alert._suppressed(BANNER))
 
-    def _clean_runs(self, n):
-        for _ in range(n):
+    def _clean_runs(self, count):
+        for _ in range(count):
             alert.note_clean_run()
 
     def test_a_recovery_that_holds_makes_the_same_fault_a_new_alert(self):
