@@ -87,9 +87,7 @@ def main(argv=None) -> int:
         prog="lift_status", description="Collect Irish Rail lift-status messages."
     )
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument(
-        "--data-dir", help="storage root (env: LIFT_STATUS_DATA_DIR)"
-    )
+    parser.add_argument("--data-dir", help="storage root (env: LIFT_STATUS_DATA_DIR)")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("poll", help="run one collection pass (the scheduled command)")

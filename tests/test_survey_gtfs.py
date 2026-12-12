@@ -14,13 +14,30 @@ from tests.test_survey_graph import build, line
 
 class Export(unittest.TestCase):
     def setUp(self):
-        self.g, _ = build([
-            line({"type": "level", "id": "street", "index": 0, "name": "Street"}),
-            line({"type": "edge", "id": "back", "mode": "unsurveyed", "from": "side",
-                  "to": "hall"}),
-            line({"type": "edge", "id": "barrier", "mode": "gate", "gate": "ticket-barrier",
-                  "from": "hall", "to": "p1"}),
-        ])
+        self.g, _ = build(
+            [
+                line({"type": "level", "id": "street", "index": 0, "name": "Street"}),
+                line(
+                    {
+                        "type": "edge",
+                        "id": "back",
+                        "mode": "unsurveyed",
+                        "from": "side",
+                        "to": "hall",
+                    }
+                ),
+                line(
+                    {
+                        "type": "edge",
+                        "id": "barrier",
+                        "mode": "gate",
+                        "gate": "ticket-barrier",
+                        "from": "hall",
+                        "to": "p1",
+                    }
+                ),
+            ]
+        )
 
     def test_location_types(self):
         rows = {r["stop_id"]: r for r in gtfs.stop_rows(self.g)}
@@ -45,20 +62,51 @@ class Export(unittest.TestCase):
         self.assertEqual(rows["TOY:p3"]["wheelchair_boarding"], 0)
 
     def test_a_small_lift_and_a_barrier_keep_their_modes(self):
-        g, _ = build([
-            line({"type": "edge", "id": "small", "mode": "lift", "from": "hall", "to": "p1",
-                  "equipment": "lift-c", "wheelchair": False}),
-            line({"type": "edge", "id": "barrier", "mode": "gate", "gate": "ticket-barrier",
-                  "from": "hall", "to": "p2", "wheelchair": False}),
-        ])
+        g, _ = build(
+            [
+                line(
+                    {
+                        "type": "edge",
+                        "id": "small",
+                        "mode": "lift",
+                        "from": "hall",
+                        "to": "p1",
+                        "equipment": "lift-c",
+                        "wheelchair": False,
+                    }
+                ),
+                line(
+                    {
+                        "type": "edge",
+                        "id": "barrier",
+                        "mode": "gate",
+                        "gate": "ticket-barrier",
+                        "from": "hall",
+                        "to": "p2",
+                        "wheelchair": False,
+                    }
+                ),
+            ]
+        )
         rows = {r["pathway_id"]: r for r in gtfs.pathway_rows(g)}
         self.assertEqual(rows["TOY:small"]["pathway_mode"], 5)
         self.assertEqual(rows["TOY:barrier"]["pathway_mode"], 6)
 
     def test_an_incomplete_graph_says_unknown_not_no(self):
-        g, _ = build([line({"type": "retract", "id": "to-p1", "of": "edge"}),
-                      line({"type": "edge", "id": "back", "mode": "unsurveyed", "from": "side",
-                            "to": "hall"})])
+        g, _ = build(
+            [
+                line({"type": "retract", "id": "to-p1", "of": "edge"}),
+                line(
+                    {
+                        "type": "edge",
+                        "id": "back",
+                        "mode": "unsurveyed",
+                        "from": "side",
+                        "to": "hall",
+                    }
+                ),
+            ]
+        )
         rows = {r["stop_id"]: r for r in gtfs.stop_rows(g)}
         self.assertEqual(rows["TOY:p1"]["wheelchair_boarding"], 0)
 
@@ -80,8 +128,9 @@ class Export(unittest.TestCase):
         self.assertEqual(gtfs.level_rows(plain), [])
 
     def test_the_files_read_back(self):
-        facts = snapshot.Facts({"TOY": station("ATHY")._replace(code="TOY", latitude="53.0",
-                                                                longitude="-7.0")})
+        facts = snapshot.Facts(
+            {"TOY": station("ATHY")._replace(code="TOY", latitude="53.0", longitude="-7.0")}
+        )
         with tempfile.TemporaryDirectory() as tmp:
             written = gtfs.export([self.g], facts, tmp)
             self.assertEqual([p.name for p in written], ["stops.txt", "pathways.txt", "levels.txt"])

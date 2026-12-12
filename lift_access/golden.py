@@ -105,15 +105,17 @@ def build(facts, notices):
     verdicts = []
     for code, kind, text in sorted({(code, kind, text) for code, kind, _, text in notices}):
         result = facts.verdict(code, kind, text)
-        verdicts.append({
-            "code": code,
-            "kind": kind,
-            "text": text,
-            "state": result.state,
-            "leg": result.leg,
-            "platforms": list(result.platforms),
-            "detail": result.detail,
-        })
+        verdicts.append(
+            {
+                "code": code,
+                "kind": kind,
+                "text": text,
+                "state": result.state,
+                "leg": result.leg,
+                "platforms": list(result.platforms),
+                "detail": result.detail,
+            }
+        )
     return {
         "snapshot": facts.path.name if facts.path else None,
         "stations": stations,
@@ -237,15 +239,17 @@ def build_graph(facts, survey_data, notices, fingerprint):
         if code not in graphs:
             continue
         result = graph_module.verdict(graphs[code], kind, text)
-        verdicts.append({
-            "code": code,
-            "kind": kind,
-            "text": text,
-            "state": result.state,
-            "leg": result.leg,
-            "platforms": list(result.platforms),
-            "detail": result.detail,
-        })
+        verdicts.append(
+            {
+                "code": code,
+                "kind": kind,
+                "text": text,
+                "state": result.state,
+                "leg": result.leg,
+                "platforms": list(result.platforms),
+                "detail": result.detail,
+            }
+        )
     return {
         "snapshot": f"survey@{fingerprint}",
         "stations": stations,

@@ -46,7 +46,7 @@ PROSE = {
         "<ul>\n  <li>Platforms 1, 2, 3 and 4 are level</li>\n"
         "  <li>Ramp or lift to platform 5A, 5B and 6</li>\n</ul>\n"
         "<p>Blind passenger using lift call system to access lifts to and from subway at "
-        "Kent Station Cork.<br>Link: <a href=\"https://youtu.be/x\">YouTube Video</a></p>"
+        'Kent Station Cork.<br>Link: <a href="https://youtu.be/x">YouTube Video</a></p>'
     ),
     "LMRKJ": "<p>Level</p>",
     "RLUSK": (
@@ -71,8 +71,7 @@ PROSE = {
         "landing of the lift shaft.</p>"
     ),
     "DRMOD": (
-        "<p>Level to main platform<br>\nFootbridge to platform 2 "
-        "(no lift at this station)</p>"
+        "<p>Level to main platform<br>\nFootbridge to platform 2 (no lift at this station)</p>"
     ),
     "DCKLS": "<p>Lift to platforms</p>",
     "PTLSE": "<p>Level to platform 2<br>\nLift and footbridge to platform 1</p>",
@@ -156,9 +155,7 @@ class StepFreeAccessIsLost(unittest.TestCase):
         )
 
     def test_a_lift_and_a_footbridge_are_one_route(self):
-        self.assert_lost(
-            "MHIDE", "The lift at platform 2 is currently out of service.", ("2",)
-        )
+        self.assert_lost("MHIDE", "The lift at platform 2 is currently out of service.", ("2",))
 
     def test_stairs_are_not_a_step_free_alternative(self):
         self.assert_lost("ADMTN", "The lift is currently out of service.", ())
@@ -169,9 +166,7 @@ class StepFreeAccessIsLost(unittest.TestCase):
         self.assertEqual(result.platforms, ())
 
     def test_the_notice_platform_wins_when_the_prose_says_every_platform(self):
-        self.assert_lost(
-            "CLDKN", "The lift at platform 4 is currently out of service.", ("4",)
-        )
+        self.assert_lost("CLDKN", "The lift at platform 4 is currently out of service.", ("4",))
 
     def test_docklands_names_no_platform_at_either_end(self):
         result = model.verdict(station("DCKLS"), "lift", "The lift is currently out of service.")
@@ -236,7 +231,7 @@ class TheOtherPlatformKeptStepFreeAccess(unittest.TestCase):
         self.assertEqual(result.state, "lost")
         # The parenthetical is quoted, not read: direction stayed out of scope.
         self.assertIn(
-            'Platform 1 needed no lift, so it kept step-free access: '
+            "Platform 1 needed no lift, so it kept step-free access: "
             '"Level to platform 1 (City Centre)".',
             result.detail,
         )
@@ -248,7 +243,7 @@ class TheOtherPlatformKeptStepFreeAccess(unittest.TestCase):
         )
         self.assertEqual(result.state, "lost")
         self.assertIn(
-            'Platforms 1, 2, 3 and 4 needed no lift, so they kept step-free access: '
+            "Platforms 1, 2, 3 and 4 needed no lift, so they kept step-free access: "
             '"Level access to platforms 1, 2, 3 and 4 from ticket office".',
             result.detail,
         )
@@ -326,9 +321,7 @@ class TheOtherPlatformKeptStepFreeAccess(unittest.TestCase):
             self.assertNotIn("kept step-free access", result.detail, code)
 
     def test_a_reworded_page_drops_the_note(self):
-        reworded = station("MHIDE")._replace(
-            platform_access="Lift and footbridge to platform 2"
-        )
+        reworded = station("MHIDE")._replace(platform_access="Lift and footbridge to platform 2")
         result = model.verdict(reworded, "lift", "The lift at platform 2 is out of service.")
         self.assertEqual(result.state, "lost")
         self.assertNotIn("kept step-free access", result.detail)
@@ -366,9 +359,7 @@ class AReviewedEntryExpiresWithThePageItQuotes(unittest.TestCase):
     """The station pages are refetched monthly because they get reworded."""
 
     def test_the_quoted_sentence_is_what_keeps_the_entry_alive(self):
-        live = model.verdict(
-            station("RAHNY"), "lift", "The lift at platform 1 is out of service."
-        )
+        live = model.verdict(station("RAHNY"), "lift", "The lift at platform 1 is out of service.")
         self.assertEqual(live.state, "alternative")
 
     def test_a_reworded_page_withdraws_the_claim(self):
@@ -386,9 +377,16 @@ class AReviewedEntryExpiresWithThePageItQuotes(unittest.TestCase):
         # Cork has entries for 5A, 5B and 6. A reworded page must not take
         # platform 7 down with them: 7 has no entry, is lift-served, and is lost.
         cork = model.Station(
-            "CORK", "Cork (Kent)", "cork", None, None,
-            "Platforms 1, 2, 3 and 4 are level\nLift to platform 5A, 5B, 6 and 7", "",
-            frozenset({"5A", "5B", "6", "7"}), True, False,
+            "CORK",
+            "Cork (Kent)",
+            "cork",
+            None,
+            None,
+            "Platforms 1, 2, 3 and 4 are level\nLift to platform 5A, 5B, 6 and 7",
+            "",
+            frozenset({"5A", "5B", "6", "7"}),
+            True,
+            False,
         )
         result = model.verdict(cork, "lift", "The lift at platform 5A and 7 is out of service.")
         self.assertEqual(result.state, "lost")
@@ -455,9 +453,7 @@ class SentenceScopedPatternsStayOnOneLine(unittest.TestCase):
         # lift-served and its notice reads "reached by lift" on a ramp platform:
         # the false specific that specific-beats-general exists to prevent.
         merged = '<p>Ramp to platform 1<br class="sep">\nLift to platform 2</p>'
-        self.assertEqual(
-            model.segments(merged), ["Ramp to platform 1", "Lift to platform 2"]
-        )
+        self.assertEqual(model.segments(merged), ["Ramp to platform 1", "Lift to platform 2"])
         self.assertEqual(model.read_platform_access(merged)[0], frozenset({"2"}))
 
     def test_a_styled_paragraph_is_still_a_paragraph(self):
@@ -488,14 +484,10 @@ class WhenItCannotTell(unittest.TestCase):
         return result
 
     def test_limerick_junction_says_level_but_has_a_lift_notice(self):
-        self.assert_unknown(
-            "LMRKJ", "The lifts at platform 1 and 4 are temporarily unavailable."
-        )
+        self.assert_unknown("LMRKJ", "The lifts at platform 1 and 4 are temporarily unavailable.")
 
     def test_rush_and_lusk_lists_platform_one_twice(self):
-        result = self.assert_unknown(
-            "RLUSK", "The lift on platform 2 is currently out of service."
-        )
+        result = self.assert_unknown("RLUSK", "The lift on platform 2 is currently out of service.")
         self.assertIn("platform 2", result.detail)
 
     def test_portlaoise_puts_the_lift_at_the_other_platform(self):
@@ -559,9 +551,7 @@ class ReadingThePlatformNumbers(unittest.TestCase):
         self.assertEqual(
             model.platforms_named("Ramp or lift to platform 5A, 5B and 6"), ("5A", "5B", "6")
         )
-        self.assertEqual(
-            model.platforms_named("Level to platform 1, 2 & 3"), ("1", "2", "3")
-        )
+        self.assertEqual(model.platforms_named("Level to platform 1, 2 & 3"), ("1", "2", "3"))
 
     def test_a_lift_segment_with_no_number_covers_the_station(self):
         self.assertIn(model.ALL_PLATFORMS, station("BBRHY").lift_platforms)
@@ -607,9 +597,7 @@ class EscalatorsAreNotStepFree(unittest.TestCase):
         self.assertNotIn("does not mention an escalator", result.detail)
 
     def test_it_still_says_so_when_neither_leg_names_one(self):
-        result = model.verdict(
-            station("ATHY"), "escalator", "The escalator is out of service."
-        )
+        result = model.verdict(station("ATHY"), "escalator", "The escalator is out of service.")
         self.assertIn("does not mention an escalator", result.detail)
 
     def test_it_stays_quiet_when_the_page_does_mention_one(self):
@@ -708,8 +696,16 @@ class TellingPeopleWhatToUseInsteadIsNotASecondFailure(unittest.TestCase):
         self.assertEqual(result.state, "unknown")
 
 
-FORBIDDEN = ("access remains", "still step-free", "step-free access unaffected", "still had",
-             "remains", "was working", "available", "unaffected")
+FORBIDDEN = (
+    "access remains",
+    "still step-free",
+    "step-free access unaffected",
+    "still had",
+    "remains",
+    "was working",
+    "available",
+    "unaffected",
+)
 
 
 class WhichLegANoticeNames(unittest.TestCase):
@@ -735,8 +731,12 @@ class WhichLegANoticeNames(unittest.TestCase):
         )
 
     def test_the_forms_the_feed_uses_for_the_entrance(self):
-        for text in ("lift at the station entrance", "lift to the ticket office",
-                     "lift to the booking hall", "lift from the car park"):
+        for text in (
+            "lift at the station entrance",
+            "lift to the ticket office",
+            "lift to the booking hall",
+            "lift from the car park",
+        ):
             self.assertEqual(model.leg_named(text), "entrance", text)
 
     def test_a_station_name_locates_nothing(self):
@@ -861,16 +861,22 @@ class ALiftOnTheWayIn(unittest.TestCase):
     def test_a_numbered_platform_is_not_a_negation(self):
         # Carrigaloe and Dalkey write the label without a dot; Athlone with one,
         # which the sentence splitter must not take for a full stop.
-        for sentence in ("Ramp to platform No 1 (for northbound routes and city centre)",
-                         "Via the main gate (top of ramp) to platform No 2 (Northbound)",
-                         "Level to platforms No. 2 and 3"):
+        for sentence in (
+            "Ramp to platform No 1 (for northbound routes and city centre)",
+            "Via the main gate (top of ramp) to platform No 2 (Northbound)",
+            "Level to platforms No. 2 and 3",
+        ):
             self.assertEqual(model._sentences(sentence), [sentence])
             self.assertEqual(model._level_sentences(sentence), (sentence,))
-        self.assertEqual(model._sentences("Ramp to platform 1. No lift to platform 2."),
-                         ["Ramp to platform 1", "No lift to platform 2"])
+        self.assertEqual(
+            model._sentences("Ramp to platform 1. No lift to platform 2."),
+            ["Ramp to platform 1", "No lift to platform 2"],
+        )
         # Only the label: a word that happens to end in "no." still ends a sentence.
-        self.assertEqual(model._sentences("Access via the casino. Lift to platform 2."),
-                         ["Access via the casino", "Lift to platform 2"])
+        self.assertEqual(
+            model._sentences("Access via the casino. Lift to platform 2."),
+            ["Access via the casino", "Lift to platform 2"],
+        )
 
     def test_a_concourse_lift_the_page_puts_on_the_platform_leg_is_read_there(self):
         # The page's own sentence names the platform, so the platform reading
@@ -878,8 +884,10 @@ class ALiftOnTheWayIn(unittest.TestCase):
         prose = "Level to platform 1\nLift from the concourse to platform 2"
         lift_platforms, claims, denies = model.read_platform_access(prose)
         st = station("ATHY")._replace(
-            platform_access=prose, lift_platforms=lift_platforms,
-            claims_lift=claims, denies_lift=denies,
+            platform_access=prose,
+            lift_platforms=lift_platforms,
+            claims_lift=claims,
+            denies_lift=denies,
         )
         self.assertIsNone(model.entrance_lift_sentence(st))
         result = model.verdict(st, "lift", "The lift at the concourse is out of service.")
@@ -889,9 +897,7 @@ class ALiftOnTheWayIn(unittest.TestCase):
         self.assertIsNotNone(model.entrance_lift_sentence(station("PERSE")))
 
     def test_the_lift_call_boilerplate_is_not_an_entrance_lift(self):
-        boiler = station("ATHY")._replace(
-            ticket_office_access=model.plain(PROSE["KILNY"])
-        )
+        boiler = station("ATHY")._replace(ticket_office_access=model.plain(PROSE["KILNY"]))
         self.assertFalse(model.entrance_lift(boiler))
         self.assertEqual(model.verdict(boiler, "lift", self.TEXT).state, "unknown")
 
@@ -975,8 +981,9 @@ class WhoAnEscalatorOutageAffected(unittest.TestCase):
 
     def test_the_lift_phrase_names_the_platforms_the_sentence_puts_a_lift_at(self):
         result = self.verdict("ATHY", "The escalators at platforms 1 and 2 are out.")
-        self.assertIn('puts a lift on the way to platform 2 as well: "Lift to platform 2".',
-                      result.detail)
+        self.assertIn(
+            'puts a lift on the way to platform 2 as well: "Lift to platform 2".', result.detail
+        )
         self.assertNotIn("platforms 1 and 2 as well", result.detail)
         # Both facts stand: the lift to 2 and the disagreement about 1.
         self.assertIn("calls platform 1 level", result.detail)

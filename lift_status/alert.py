@@ -82,7 +82,6 @@ def auth_banner(masked_key: str, detail: str = "") -> str:
     )
 
 
-
 def missing_key_banner() -> str:
     """Separate from auth_banner because the fix differs: nothing to
     re-capture, the env file simply has no key in it."""
@@ -103,6 +102,7 @@ def missing_key_banner() -> str:
             "  5. Confirm it works:  sudo lift check",
         ],
     )
+
 
 def unreachable_banner(detail: str) -> str:
     return banner(

@@ -67,10 +67,7 @@ def main(argv=None) -> int:
     facts = snapshot.load(args.data_dir)
     data = render.write(args.out, outages, now, until, facts)
 
-    print(
-        f"built {args.out} from {len(outages)} outages across "
-        f"{len(data['stations'])} stations"
-    )
+    print(f"built {args.out} from {len(outages)} outages across {len(data['stations'])} stations")
     if data["network"]:
         n = data["network"]
         print(f"  station facts: {n['stations']} stations, {n['with_lift']} with a lift")
@@ -81,8 +78,9 @@ def main(argv=None) -> int:
                 file=sys.stderr,
             )
     else:
-        print("  no station snapshot; the site says nothing about what a station has",
-              file=sys.stderr)
+        print(
+            "  no station snapshot; the site says nothing about what a station has", file=sys.stderr
+        )
     # The horizon, not the clock: everything measured stops here, and a gap
     # between the two is a collector that has stopped rather than a quiet week.
     lag = now - until
@@ -120,8 +118,7 @@ def main(argv=None) -> int:
     if thin:
         print(
             f"  WARNING: {len(thin)} day(s) with under {model.FULL_DAY_RUNS} successful polls, "
-            "painted like full days: "
-            + ", ".join(f"{d} ({n})" for d, n in thin),
+            "painted like full days: " + ", ".join(f"{d} ({n})" for d, n in thin),
             file=sys.stderr,
         )
     return 0

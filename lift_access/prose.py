@@ -14,9 +14,14 @@ from __future__ import annotations
 from . import graph as g
 
 WORDS = {
-    "walkway": "level", "ramp": "a ramp", "stairs": "stairs",
-    "footbridge-stairs": "the footbridge stairs", "subway-stairs": "the subway stairs",
-    "lift": "a lift", "escalator": "an escalator", "gate": "a gate",
+    "walkway": "level",
+    "ramp": "a ramp",
+    "stairs": "stairs",
+    "footbridge-stairs": "the footbridge stairs",
+    "subway-stairs": "the subway stairs",
+    "lift": "a lift",
+    "escalator": "an escalator",
+    "gate": "a gate",
     "unsurveyed": "not yet recorded",
 }
 
@@ -55,12 +60,16 @@ def _platform_paragraph(graph, label, node, route):
     if route is None:
         if graph.complete:
             ways = _ways(graph, node, stepped_only=True)
-            body = "no. " + (f"It is reached by {', or '.join(ways)}." if ways
-                             else "The survey records no way to it without steps.")
+            body = "no. " + (
+                f"It is reached by {', or '.join(ways)}."
+                if ways
+                else "The survey records no way to it without steps."
+            )
         else:
             ways = _ways(graph, node, stepped_only=False)
             body = "not yet known, because the survey of this station is incomplete." + (
-                f" Recorded so far: {', and '.join(ways)}." if ways else "")
+                f" Recorded so far: {', and '.join(ways)}." if ways else ""
+            )
         return f"{heading}: {body}\n"
     lifts = _lift_ids(graph, route)
     yes = "yes, by lift" if lifts else "yes"
@@ -72,11 +81,12 @@ def _platform_paragraph(graph, label, node, route):
     removed = frozenset(e for lift in lifts for e in graph.edges_of(lift))
     without = g.routes(graph, removed).get(node)
     if without is None:
-        text += (f" If the lift is out of service there is no step-free way to "
-                 f"platform {label}.")
+        text += f" If the lift is out of service there is no step-free way to platform {label}."
     elif _unconfirmed(graph, without):
-        text += (f" If the lift is out of service the survey names a way round "
-                 f"({g.describe_route(graph, without)}) that nobody has confirmed.")
+        text += (
+            f" If the lift is out of service the survey names a way round "
+            f"({g.describe_route(graph, without)}) that nobody has confirmed."
+        )
     else:
         text += f" If the lift is out of service: {g.describe_route(graph, without)}."
     return text + "\n"
@@ -109,8 +119,10 @@ def render(graph, station=None):
             if edge.mode == "unsurveyed":
                 ways.append(f"how you reach {g.describe(graph, other)} is {WORDS[edge.mode]}")
             else:
-                ways.append(f"{WORDS[edge.mode]} to {g.describe(graph, other)}"
-                            + (f" ({edge.hours})" if edge.hours else ""))
+                ways.append(
+                    f"{WORDS[edge.mode]} to {g.describe(graph, other)}"
+                    + (f" ({edge.hours})" if edge.hours else "")
+                )
         out.append(f"{who}: {'; '.join(ways)}.\n")
     out.append("\n")
 
@@ -126,10 +138,13 @@ def render(graph, station=None):
             spans = []
             for edge_id in graph.edges_of(item.id):
                 edge = graph.edges[edge_id]
-                spans.append(f"between {g.describe(graph, edge.start)} and "
-                             f"{g.describe(graph, edge.end)}")
-            line = f"- {_cap(item.name) if item.name else _cap(kind) + ' ' + item.id}: " \
-                   f"{'; '.join(spans) or 'no way recorded for it'}"
+                spans.append(
+                    f"between {g.describe(graph, edge.start)} and {g.describe(graph, edge.end)}"
+                )
+            line = (
+                f"- {_cap(item.name) if item.name else _cap(kind) + ' ' + item.id}: "
+                f"{'; '.join(spans) or 'no way recorded for it'}"
+            )
             if item.call:
                 line += ", called from a help point"
             if item.hours:

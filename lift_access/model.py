@@ -450,8 +450,7 @@ def _still_note(station, serves, platforms):
     if ALL_PLATFORMS in serves:
         return ""
     still = [
-        (p, s) for p, s in step_free_platforms(station)
-        if p not in serves and p not in platforms
+        (p, s) for p, s in step_free_platforms(station) if p not in serves and p not in platforms
     ]
     if not still:
         return ""
@@ -475,7 +474,7 @@ def _quoted(sentences):
 
 
 def _join(labels):
-    """"1", "1 and 2", "1, 2 and 3"."""
+    """ "1", "1 and 2", "1, 2 and 3"."""
     return labels[0] if len(labels) == 1 else ", ".join(labels[:-1]) + " and " + labels[-1]
 
 
@@ -676,9 +675,11 @@ def _verdict(station, kind, text, leg, lift_listed_too):
             return _unknown(
                 named,
                 f"The notice is headed as a {kind} but its text names the other machine "
-                + ("as well, so what was out is not established."
-                   if this_kind_too
-                   else "instead, so which one was out is not established."),
+                + (
+                    "as well, so what was out is not established."
+                    if this_kind_too
+                    else "instead, so which one was out is not established."
+                ),
             )
 
     if kind == "escalator":
@@ -764,8 +765,7 @@ def _verdict(station, kind, text, leg, lift_listed_too):
             tuple(stale),
             f"A reviewed step-free alternative is on file for platform {', '.join(stale)} "
             f"at {station.name}, but the sentence it quotes is no longer on Irish Rail's "
-            "page. It needs reviewing again before this can be read either way."
-            + unlisted_note,
+            "page. It needs reviewing again before this can be read either way." + unlisted_note,
         )
 
     listed = ", ".join(plain_loss)
@@ -777,6 +777,7 @@ def _verdict(station, kind, text, leg, lift_listed_too):
         "this was listed."
     )
     return Verdict(
-        "lost", tuple(plain_loss), detail + _still_note(station, serves, platforms)
-        + unlisted_note + stale_note
+        "lost",
+        tuple(plain_loss),
+        detail + _still_note(station, serves, platforms) + unlisted_note + stale_note,
     )

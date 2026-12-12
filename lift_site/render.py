@@ -133,7 +133,11 @@ def build(outages, now, until, facts=None):
                 # byte here is in the initial load for every station. m[3] is
                 # the kinds listed at the horizon (NOW_KIND), 0 when none.
                 per_month[ym] = [
-                    s["cells"], s["faults"], s["planned"], s["now"], s["avail"],
+                    s["cells"],
+                    s["faults"],
+                    s["planned"],
+                    s["now"],
+                    s["avail"],
                 ]
                 if s["esc_cells"]:
                     per_month[ym].append(s["esc_cells"])
@@ -144,7 +148,12 @@ def build(outages, now, until, facts=None):
         blank[ym] = model.station_month([], ym, now, until)["cells"]
         n = model.national_month(outages, ym, now, until)
         national[ym] = [
-            n["stations"], n["outages"], n["faults"], n["planned"], n["avail"], n["ongoing"],
+            n["stations"],
+            n["outages"],
+            n["faults"],
+            n["planned"],
+            n["avail"],
+            n["ongoing"],
         ]
 
     # What is listed at the horizon, for the banner: the state of the network
@@ -277,9 +286,7 @@ def lift_listed_too(o, outages):
 
     Station-wide rather than per platform: coarser only withholds a claim.
     """
-    return o.kind == "escalator" and any(
-        x.kind == "lift" and _overlaps(x, o) for x in outages
-    )
+    return o.kind == "escalator" and any(x.kind == "lift" and _overlaps(x, o) for x in outages)
 
 
 def case_records(by_station, facts=None):
@@ -404,9 +411,7 @@ def _access_html(code, data, facts):
     for label, prose in legs:
         if not prose:
             continue
-        items = "".join(
-            f"<li>{html.escape(line)}</li>" for line in prose.split("\n") if line
-        )
+        items = "".join(f"<li>{html.escape(line)}</li>" for line in prose.split("\n") if line)
         blocks += f"<h3>{label}</h3><ul>{items}</ul>"
     if not blocks:
         return ""
@@ -447,8 +452,21 @@ def _verdict_html(access):
 
 def _case_html(k):
     """The same markup site.html's caseHtml() builds, for the static page."""
-    (kind, planned, first_seen, end, ongoing, start, listed_end,
-     head, text, updates, hours, lead_days, access) = k[1:]
+    (
+        kind,
+        planned,
+        first_seen,
+        end,
+        ongoing,
+        start,
+        listed_end,
+        head,
+        text,
+        updates,
+        hours,
+        lead_days,
+        access,
+    ) = k[1:]
     span = ""
     if hours is not None:
         span = "listed " + _hours(hours) + (" so far" if ongoing else "")
@@ -458,7 +476,7 @@ def _case_html(k):
             f'<div class="case" id="m{k[0]}"><div class="top">',
             f'<span class="where">{html.escape(KIND_LABEL.get(kind, kind))}</span>',
             f'<span class="tag {"tag-p" if planned else "tag-f"}">'
-            f'{"Planned works" if planned else "Out of service"}</span>',
+            f"{'Planned works' if planned else 'Out of service'}</span>",
             f'<span class="when">{span}</span></div>',
             f'<div class="sum">{" · ".join(html.escape(b) for b in bits)}</div>',
             f'<div class="txt">{html.escape(text)}</div>' if text else "",
@@ -503,8 +521,7 @@ STEP_FREE_CHIP = "Step-free route"
 # Deliberately narrow. "Accessible station" would be a far bigger claim than the
 # reviewed list makes, and the international access symbol would read as one.
 STEP_FREE_TITLE = (
-    "Irish Rail's page names a step-free way to a platform here that does not "
-    "use the lift"
+    "Irish Rail's page names a step-free way to a platform here that does not use the lift"
 )
 
 
@@ -533,9 +550,7 @@ def _now_tag(mask):
     """The "Lift out" tag, or nothing. Mirrored in site.html's nowTag()."""
     if not mask:
         return ""
-    return (
-        f'<span class="tag-f nowtag" title="{NOW_TITLE}">{NOW_LABEL[mask]}</span>'
-    )
+    return f'<span class="tag-f nowtag" title="{NOW_TITLE}">{NOW_LABEL[mask]}</span>'
 
 
 def _chip(letter, label):
@@ -591,12 +606,12 @@ def _bars(cells, esc_cells, ym, partial, tall=False):
     esc = (
         f'<div class="{cls}" role="img" '
         f'aria-label="{html.escape(_bar_label(esc_cells, ym, "escalator"))}">'
-        f'{_day_cells(esc_cells, ym, partial, "escalator")}</div>'
+        f"{_day_cells(esc_cells, ym, partial, 'escalator')}</div>"
     )
     # The pair splits one bar's height between them rather than doubling it.
     return (
         f'<div class="{wrap} pair">{_kind_cell("lift", tall)}{lift}'
-        f'{_kind_cell("escalator", tall)}{esc}</div>'
+        f"{_kind_cell('escalator', tall)}{esc}</div>"
     )
 
 
@@ -612,9 +627,7 @@ LEGEND_ITEMS = (
     ("b8", "no data"),
 )
 
-LEGEND_SPANS = "".join(
-    f'<span><i class="{cls}"></i>{label}</span>' for cls, label in LEGEND_ITEMS
-)
+LEGEND_SPANS = "".join(f'<span><i class="{cls}"></i>{label}</span>' for cls, label in LEGEND_ITEMS)
 
 KIND_SPANS = "".join(
     f'<span><i class="kind kind-{kind}" aria-hidden="true"></i>{kind}</span>'
@@ -627,7 +640,7 @@ def _keys(name, spans):
 
 
 LEGEND_HTML = _keys("Which kind each bar carries", KIND_SPANS) + _keys(
-    "What a day\'s colour means", LEGEND_SPANS
+    "What a day's colour means", LEGEND_SPANS
 )
 
 # The grade key, keyed by the letter rather than by a colour swatch. A reader
@@ -650,8 +663,7 @@ GRADE_LABELS = (
 )
 
 GRADE_SPANS = "<span>Lift availability</span>" + "".join(
-    f"<span>{_chip(letter, f'Grade {letter}')}{label}</span>"
-    for letter, label in GRADE_LABELS
+    f"<span>{_chip(letter, f'Grade {letter}')}{label}</span>" for letter, label in GRADE_LABELS
 )
 
 
@@ -661,8 +673,7 @@ def _legend_html():
 
 def _station_links(codes, data):
     return " ".join(
-        f'<a href="{data["slugs"][c]}.html">{html.escape(data["stations"][c])}</a>'
-        for c in codes
+        f'<a href="{data["slugs"][c]}.html">{html.escape(data["stations"][c])}</a>' for c in codes
     )
 
 
@@ -779,7 +790,7 @@ def station_page(code, data, by_month, listed_now=(), facts=None):
         avail, letter = _month_grade(m, data["blank"][ym])
         body.append(
             f'<div class="card" id="ym-{ym}">'
-            f'<h2>{_chip(letter, f"Grade {letter}" if letter else "No grade")}'
+            f"<h2>{_chip(letter, f'Grade {letter}' if letter else 'No grade')}"
             f"{month_label(ym)}"
             + (f'<span class="av">{avail}% of days available</span>' if avail is not None else "")
             + "</h2>"
@@ -800,9 +811,7 @@ def station_page(code, data, by_month, listed_now=(), facts=None):
         if others
         else '<p class="empty">Nothing else was out when we last checked.</p>'
     )
-    body.append(
-        '<p class="navmore"><a href="../index.html">Every station and its history</a></p>'
-    )
+    body.append('<p class="navmore"><a href="../index.html">Every station and its history</a></p>')
     body.append("</div>")
 
     return _page(
@@ -928,9 +937,21 @@ def atom_feed(title, page_url, feed_url, outages, until, slugs, records, limit=N
 
 
 CSV_COLUMNS = (
-    "code", "station", "kind", "planned", "first_seen_utc", "end_utc", "ongoing",
-    "listed_hours", "irish_rail_start_dublin", "irish_rail_end_dublin", "reissues",
-    "head", "text", "access", "access_detail",
+    "code",
+    "station",
+    "kind",
+    "planned",
+    "first_seen_utc",
+    "end_utc",
+    "ongoing",
+    "listed_hours",
+    "irish_rail_start_dublin",
+    "irish_rail_end_dublin",
+    "reissues",
+    "head",
+    "text",
+    "access",
+    "access_detail",
 )
 
 
@@ -948,13 +969,25 @@ def outages_csv(outages, records):
     writer.writerow(CSV_COLUMNS)
     for o in sorted(outages, key=lambda o: (o.first_seen, o.id)):
         access = records[o.id][13] or ("", "")
-        writer.writerow([
-            o.code, o.station, o.kind, int(o.planned),
-            _rfc3339(o.first_seen), "" if o.ongoing else _rfc3339(o.end), int(o.ongoing),
-            round((o.end - o.first_seen).total_seconds() / 3600.0, 2),
-            _short(o.start), _short(o.listed_end) or "", len(o.updates),
-            o.head, o.text or "", access[0], access[1],
-        ])
+        writer.writerow(
+            [
+                o.code,
+                o.station,
+                o.kind,
+                int(o.planned),
+                _rfc3339(o.first_seen),
+                "" if o.ongoing else _rfc3339(o.end),
+                int(o.ongoing),
+                round((o.end - o.first_seen).total_seconds() / 3600.0, 2),
+                _short(o.start),
+                _short(o.listed_end) or "",
+                len(o.updates),
+                o.head,
+                o.text or "",
+                access[0],
+                access[1],
+            ]
+        )
     return out.getvalue()
 
 
@@ -989,8 +1022,14 @@ def write(site_dir, outages, now, until, facts=None):
     # Capped; the whole record is in the CSV.
     (site_dir / "feed.xml").write_text(
         atom_feed(
-            FEED_TITLE, f"{BASE_URL}/", f"{BASE_URL}/feed.xml",
-            outages, until, data["slugs"], records, limit=FEED_ENTRIES,
+            FEED_TITLE,
+            f"{BASE_URL}/",
+            f"{BASE_URL}/feed.xml",
+            outages,
+            until,
+            data["slugs"],
+            records,
+            limit=FEED_ENTRIES,
         ),
         encoding="utf-8",
     )
@@ -1018,7 +1057,10 @@ def write(site_dir, outages, now, until, facts=None):
                 f"Lift outages at {data['stations'][code]} station",
                 f"{BASE_URL}/s/{data['slugs'][code]}.html",
                 f"{BASE_URL}/s/{data['slugs'][code]}.xml",
-                by_station.get(code, []), until, data["slugs"], records,
+                by_station.get(code, []),
+                until,
+                data["slugs"],
+                records,
             ),
             encoding="utf-8",
         )
@@ -1035,6 +1077,9 @@ def write(site_dir, outages, now, until, facts=None):
 def size_report(site_dir):
     """What a reader downloads before they touch anything; printed on every build."""
     return statusui.size_report(
-        site_dir, BUDGET_BYTES, "s", "station pages",
+        site_dir,
+        BUDGET_BYTES,
+        "s",
+        "station pages",
         extra=((CSV_NAME, "on demand"), ("feed.xml", "on demand")),
     )

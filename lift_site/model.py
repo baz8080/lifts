@@ -238,9 +238,7 @@ def observed_until(conn):
     between `begin_run_success` (which stamps outcome='ok') and `finalize_run`,
     in one transaction, so a message can never outlive the ok run that saw it.
     """
-    row = conn.execute(
-        "SELECT MAX(started_at_utc) AS t FROM runs WHERE outcome = 'ok'"
-    ).fetchone()
+    row = conn.execute("SELECT MAX(started_at_utc) AS t FROM runs WHERE outcome = 'ok'").fetchone()
     return parse_utc(row["t"])
 
 
@@ -341,9 +339,7 @@ def _fold(chain):
         # By notice, not by span: `load_outages` already pooled each notice's
         # spans, and a chain can hold two of them (A reissued as B, then back
         # to A) which would count A's total twice.
-        planned_total=sum(
-            {o.message_id: o.planned_total for o in chain}.values(), timedelta()
-        ),
+        planned_total=sum({o.message_id: o.planned_total for o in chain}.values(), timedelta()),
     )
 
 
@@ -435,9 +431,7 @@ def _span_days(start, end, lo, hi, ongoing):
         return
     while cur < stop:
         yield _local(cur).date()
-        cur = (_local(cur) + timedelta(days=1)).replace(
-            hour=0, minute=0, second=0, microsecond=0
-        )
+        cur = (_local(cur) + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 def day_marks(o, lo, hi):

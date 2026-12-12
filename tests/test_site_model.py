@@ -199,8 +199,10 @@ class TestMergeEdits(SiteModelCase):
         # one appears. To a reader it is the same lift.
         self.poll(T0, [lift()])
         edit = T0 + timedelta(minutes=30)
-        reissued = lift(head="Athy - Lifts out of order",
-                        text="The lifts at platforms 1 and 2 are currently out of service.")
+        reissued = lift(
+            head="Athy - Lifts out of order",
+            text="The lifts at platforms 1 and 2 are currently out of service.",
+        )
         self.poll(edit, [reissued])
         self.poll(edit + timedelta(minutes=30), [reissued])
         (o,) = self.load()
@@ -665,17 +667,21 @@ class TestTheCollectorChecks(SiteModelCase):
     """Two things the build prints because the page cannot show them."""
 
     def test_a_reworded_head_is_caught_by_the_text_it_carries(self):
-        self.poll(T0, [
-            lift(),
-            lift(
-                head="Athy - Lift unavailable", text="The lift at platform 2 is out of service."
-            ),
-            lift(head="Service delay +15", text="Due to a signal fault.", codes=["X"]),
-            lift(
-                head="Customer notice", text="Escalators at Connolly are being replaced.",
-                codes=["Y"],
-            ),
-        ])
+        self.poll(
+            T0,
+            [
+                lift(),
+                lift(
+                    head="Athy - Lift unavailable", text="The lift at platform 2 is out of service."
+                ),
+                lift(head="Service delay +15", text="Due to a signal fault.", codes=["X"]),
+                lift(
+                    head="Customer notice",
+                    text="Escalators at Connolly are being replaced.",
+                    codes=["Y"],
+                ),
+            ],
+        )
         self.store.conn.commit()
         missed = model.unclassified_mentions(self.dir / "lift_status.db")
         self.assertEqual(

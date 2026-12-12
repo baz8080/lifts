@@ -49,8 +49,15 @@ NODE_KINDS = ("entrance", "concourse", "platform", "landing", "generic")
 # it an entrance the seeder cannot read would make every platform "never
 # step-free"; with it the graph is incomplete, which is the truth.
 MODES = (
-    "walkway", "ramp", "stairs", "footbridge-stairs", "subway-stairs",
-    "lift", "escalator", "gate", "unsurveyed",
+    "walkway",
+    "ramp",
+    "stairs",
+    "footbridge-stairs",
+    "subway-stairs",
+    "lift",
+    "escalator",
+    "gate",
+    "unsurveyed",
 )
 STEP_FREE_MODES = frozenset({"walkway", "ramp", "lift", "gate"})
 GATE_KINDS = ("wicket", "barrow-crossing", "level-crossing", "ticket-barrier")
@@ -101,34 +108,49 @@ def _validate_fact(fact, errors):
     if not _check(errors, kind in FACT_TYPES, f"fact.type must be one of {', '.join(FACT_TYPES)}"):
         return
     if kind == "note":
-        _check(errors, isinstance(fact.get("text"), str) and fact["text"].strip(),
-               "a note needs text")
+        _check(
+            errors, isinstance(fact.get("text"), str) and fact["text"].strip(), "a note needs text"
+        )
         return
     ident = fact.get("id")
-    _check(errors, isinstance(ident, str) and ID.match(ident),
-           "fact.id must be lower-case letters, digits and hyphens")
+    _check(
+        errors,
+        isinstance(ident, str) and ID.match(ident),
+        "fact.id must be lower-case letters, digits and hyphens",
+    )
     if kind == "retract":
-        _check(errors, fact.get("of") in KEYED_TYPES,
-               f"retract.of must be one of {', '.join(KEYED_TYPES)}")
+        _check(
+            errors,
+            fact.get("of") in KEYED_TYPES,
+            f"retract.of must be one of {', '.join(KEYED_TYPES)}",
+        )
         return
     if kind == "level":
-        _check(errors, isinstance(fact.get("index"), int) and not isinstance(fact["index"], bool),
-               "a level needs an integer index")
+        _check(
+            errors,
+            isinstance(fact.get("index"), int) and not isinstance(fact["index"], bool),
+            "a level needs an integer index",
+        )
         _optional(errors, fact, "name", str, "text")
         return
     if kind == "node":
         node_kind = fact.get("kind")
-        _check(errors, node_kind in NODE_KINDS,
-               f"node.kind must be one of {', '.join(NODE_KINDS)}")
+        _check(errors, node_kind in NODE_KINDS, f"node.kind must be one of {', '.join(NODE_KINDS)}")
         if node_kind == "platform":
-            _check(errors, isinstance(fact.get("platform"), str) and fact["platform"].strip(),
-                   "a platform node needs its platform label")
+            _check(
+                errors,
+                isinstance(fact.get("platform"), str) and fact["platform"].strip(),
+                "a platform node needs its platform label",
+            )
         _optional(errors, fact, "name", str, "text")
         _optional(errors, fact, "level", str, "a level id")
         return
     if kind == "equipment":
-        _check(errors, fact.get("kind") in EQUIPMENT_KINDS,
-               f"equipment.kind must be one of {', '.join(EQUIPMENT_KINDS)}")
+        _check(
+            errors,
+            fact.get("kind") in EQUIPMENT_KINDS,
+            f"equipment.kind must be one of {', '.join(EQUIPMENT_KINDS)}",
+        )
         _optional(errors, fact, "name", str, "text")
         _optional(errors, fact, "hours", str, "text")
         _optional(errors, fact, "call", bool, "true or false")
@@ -143,15 +165,24 @@ def _validate_fact(fact, errors):
     mode = fact.get("mode")
     _check(errors, mode in MODES, f"edge.mode must be one of {', '.join(MODES)}")
     for end in ("from", "to"):
-        _check(errors, isinstance(fact.get(end), str) and ID.match(fact.get(end) or ""),
-               f"edge.{end} must be a node id")
+        _check(
+            errors,
+            isinstance(fact.get(end), str) and ID.match(fact.get(end) or ""),
+            f"edge.{end} must be a node id",
+        )
     if mode == "gate":
-        _check(errors, fact.get("gate") in GATE_KINDS,
-               f"a gate edge needs gate, one of {', '.join(GATE_KINDS)}")
+        _check(
+            errors,
+            fact.get("gate") in GATE_KINDS,
+            f"a gate edge needs gate, one of {', '.join(GATE_KINDS)}",
+        )
     if mode in EQUIPMENT_MODES:
         equipment = fact.get("equipment")
-        _check(errors, isinstance(equipment, str) and ID.match(equipment),
-               f"a {mode} edge needs the equipment id it belongs to")
+        _check(
+            errors,
+            isinstance(equipment, str) and ID.match(equipment),
+            f"a {mode} edge needs the equipment id it belongs to",
+        )
     _optional(errors, fact, "bidirectional", bool, "true or false")
     _optional(errors, fact, "wheelchair", bool, "true or false")
     _optional(errors, fact, "hours", str, "text")
@@ -168,28 +199,40 @@ def validate(obj, expected_code=None):
     code = obj.get("code")
     if _check(errors, isinstance(code, str) and CODE.match(code), "code must be a station code"):
         if expected_code is not None:
-            _check(errors, code == expected_code,
-                   f"code {code} in a file for {expected_code}")
+            _check(errors, code == expected_code, f"code {code} in a file for {expected_code}")
     observed = obj.get("observed")
-    _check(errors, isinstance(observed, str) and DATE.match(observed),
-           "observed must be a YYYY-MM-DD date")
-    _check(errors, obj.get("confidence") in CONFIDENCE,
-           f"confidence must be one of {', '.join(CONFIDENCE)}")
+    _check(
+        errors,
+        isinstance(observed, str) and DATE.match(observed),
+        "observed must be a YYYY-MM-DD date",
+    )
+    _check(
+        errors,
+        obj.get("confidence") in CONFIDENCE,
+        f"confidence must be one of {', '.join(CONFIDENCE)}",
+    )
     source = obj.get("source")
     if _check(errors, isinstance(source, dict), "source must be an object"):
         kind = source.get("kind")
-        if _check(errors, kind in SOURCE_KINDS,
-                  f"source.kind must be one of {', '.join(SOURCE_KINDS)}"):
+        if _check(
+            errors, kind in SOURCE_KINDS, f"source.kind must be one of {', '.join(SOURCE_KINDS)}"
+        ):
             for field in SOURCE_KINDS[kind]:
                 value = source.get(field)
                 # An empty page quote is allowed and means the field said nothing
                 # usable; it expires when the field starts saying something.
                 blank_ok = kind == "irishrail-page" and field == "quote"
-                _check(errors, isinstance(value, (str, int)) and (str(value).strip() or blank_ok),
-                       f"a {kind} source needs {field}")
+                _check(
+                    errors,
+                    isinstance(value, (str, int)) and (str(value).strip() or blank_ok),
+                    f"a {kind} source needs {field}",
+                )
             if kind == "irishrail-page":
-                _check(errors, source.get("field") in PAGE_FIELDS,
-                       f"source.field must be one of {', '.join(PAGE_FIELDS)}")
+                _check(
+                    errors,
+                    source.get("field") in PAGE_FIELDS,
+                    f"source.field must be one of {', '.join(PAGE_FIELDS)}",
+                )
     note = obj.get("note")
     if note is not None:
         _check(errors, isinstance(note, str), "note must be text")

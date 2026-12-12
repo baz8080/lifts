@@ -25,9 +25,7 @@ PEARSE = "The lift at platform 2 is out of order."
 
 
 def facts():
-    return snapshot.Facts(
-        {code: station(code) for code in PROSE if code in ENTRY}, path=None
-    )
+    return snapshot.Facts({code: station(code) for code in PROSE if code in ENTRY}, path=None)
 
 
 def document():
@@ -53,12 +51,20 @@ class TheDifferenceReporter(unittest.TestCase):
 
     def test_a_notice_the_file_has_not_seen_is_not_a_difference(self):
         self.current["verdicts"].append(
-            {"code": "ATHY", "kind": "lift", "text": "The lift is out.", "state": "unknown",
-             "leg": None, "platforms": [], "detail": "..."}
+            {
+                "code": "ATHY",
+                "kind": "lift",
+                "text": "The lift is out.",
+                "state": "unknown",
+                "leg": None,
+                "platforms": [],
+                "detail": "...",
+            }
         )
         self.assertEqual(golden.differences(self.stored, self.current), [])
-        self.assertEqual([v["code"] for v in golden.new_notices(self.stored, self.current)],
-                         ["ATHY"])
+        self.assertEqual(
+            [v["code"] for v in golden.new_notices(self.stored, self.current)], ["ATHY"]
+        )
 
     def test_a_notice_the_corpus_no_longer_carries_is_not_a_difference(self):
         # Irish Rail rewords a live banner in place and `messages.text_raw` is
@@ -89,10 +95,13 @@ class TheDifferenceReporter(unittest.TestCase):
     def test_a_field_a_verdict_grew_or_lost_is_reported_like_a_station_field(self):
         self.verdict("PERSE")["quoted"] = "Lift or stairs to platform 2"
         del self.verdict("CNLLY")["leg"]
-        self.assertEqual(golden.differences(self.stored, self.current), [
-            "notice CNLLY escalator: leg: 'entrance' -> None",
-            "notice PERSE lift: quoted: None -> 'Lift or stairs to platform 2'",
-        ])
+        self.assertEqual(
+            golden.differences(self.stored, self.current),
+            [
+                "notice CNLLY escalator: leg: 'entrance' -> None",
+                "notice PERSE lift: quoted: None -> 'Lift or stairs to platform 2'",
+            ],
+        )
 
     def test_a_station_only_one_document_has_is_not_a_difference(self):
         del self.current["stations"]["PERSE"]
@@ -110,10 +119,13 @@ class TheDocumentSurvivesTheFile(unittest.TestCase):
         self.assertEqual(golden.differences(parsed, built), [])
 
     def test_a_notice_with_no_body_sorts_beside_one_with_a_body(self):
-        built = golden.build(facts(), [
-            ("PERSE", "lift", "Pearse - Lift out of order", PEARSE),
-            ("PERSE", "lift", "Pearse - Lift out of order", ""),
-        ])
+        built = golden.build(
+            facts(),
+            [
+                ("PERSE", "lift", "Pearse - Lift out of order", PEARSE),
+                ("PERSE", "lift", "Pearse - Lift out of order", ""),
+            ],
+        )
         self.assertEqual([v["text"] for v in built["verdicts"]], ["", PEARSE])
         self.assertEqual(golden.differences(json.loads(golden.dumps(built)), built), [])
 

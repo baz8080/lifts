@@ -40,9 +40,9 @@ def make_item(
         "end": end,
         "locationCodes": codes if codes is not None else ["TEST"],
         "products": products if products is not None else ["Train"],
-        "eventStops": event_stops if event_stops is not None else [
-            {"sStop": "Test Station", "eStop": "Test Station", "direction": "1"}
-        ],
+        "eventStops": event_stops
+        if event_stops is not None
+        else [{"sStop": "Test Station", "eStop": "Test Station", "direction": "1"}],
     }
 
 

@@ -159,11 +159,15 @@ class TheMarkerLivesInTheDataDirTheCollectorWasGiven(QuietTestCase):
     def test_data_dir_flag_places_the_marker(self):
         # Under systemd's PrivateTmp the temp dir is new every run, so a marker
         # there never suppresses anything and a stuck fault pushes every poll.
-        with tempfile.TemporaryDirectory() as data_dir, mock.patch.dict(
-            "os.environ",
-            {"LIFT_STATUS_ALERT_WEBHOOK": "https://ntfy.example/lift-status"},
-            clear=True,
-        ), mock.patch.object(urllib.request, "urlopen", mock.MagicMock()):
+        with (
+            tempfile.TemporaryDirectory() as data_dir,
+            mock.patch.dict(
+                "os.environ",
+                {"LIFT_STATUS_ALERT_WEBHOOK": "https://ntfy.example/lift-status"},
+                clear=True,
+            ),
+            mock.patch.object(urllib.request, "urlopen", mock.MagicMock()),
+        ):
             self.assertEqual(__main__.main(["--data-dir", data_dir, "poll"]), alert.EXIT_AUTH)
             self.assertTrue((Path(data_dir) / ".last-alert.json").exists())
 

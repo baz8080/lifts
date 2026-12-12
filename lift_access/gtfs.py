@@ -26,16 +26,39 @@ from pathlib import Path
 from . import graph as g
 
 PATHWAY_MODE = {
-    "walkway": 1, "ramp": 1, "stairs": 2, "footbridge-stairs": 2, "subway-stairs": 2,
-    "escalator": 4, "lift": 5, "gate": 1,
+    "walkway": 1,
+    "ramp": 1,
+    "stairs": 2,
+    "footbridge-stairs": 2,
+    "subway-stairs": 2,
+    "escalator": 4,
+    "lift": 5,
+    "gate": 1,
 }
 GATE_MODE = {"ticket-barrier": 6}
 LOCATION_TYPE = {"platform": 0, "entrance": 2, "concourse": 3, "landing": 3, "generic": 3}
 
-STOP_COLUMNS = ("stop_id", "stop_name", "location_type", "parent_station", "platform_code",
-                "wheelchair_boarding", "level_id", "stop_lat", "stop_lon")
-PATHWAY_COLUMNS = ("pathway_id", "from_stop_id", "to_stop_id", "pathway_mode", "is_bidirectional",
-                   "stair_count", "max_slope", "min_width")
+STOP_COLUMNS = (
+    "stop_id",
+    "stop_name",
+    "location_type",
+    "parent_station",
+    "platform_code",
+    "wheelchair_boarding",
+    "level_id",
+    "stop_lat",
+    "stop_lon",
+)
+PATHWAY_COLUMNS = (
+    "pathway_id",
+    "from_stop_id",
+    "to_stop_id",
+    "pathway_mode",
+    "is_bidirectional",
+    "stair_count",
+    "max_slope",
+    "min_width",
+)
 LEVEL_COLUMNS = ("level_id", "level_index", "level_name")
 
 
@@ -47,11 +70,19 @@ def stop_rows(graph, station=None):
     lat = (station.latitude if station else None) or ""
     lon = (station.longitude if station else None) or ""
     name = station.name if station else graph.code
-    rows = [{
-        "stop_id": stop_id(graph), "stop_name": name, "location_type": 1, "parent_station": "",
-        "platform_code": "", "wheelchair_boarding": "", "level_id": "", "stop_lat": lat,
-        "stop_lon": lon,
-    }]
+    rows = [
+        {
+            "stop_id": stop_id(graph),
+            "stop_name": name,
+            "location_type": 1,
+            "parent_station": "",
+            "platform_code": "",
+            "wheelchair_boarding": "",
+            "level_id": "",
+            "stop_lat": lat,
+            "stop_lon": lon,
+        }
+    ]
     # The same gate as the verdict: 1 only on a route somebody confirmed, 0
     # where only the page vouches for it or the graph is incomplete, 2 where a
     # complete graph reaches it by nothing step-free.
@@ -68,17 +99,20 @@ def stop_rows(graph, station=None):
                 boarding = 0
             else:
                 boarding = 2
-        rows.append({
-            "stop_id": stop_id(graph, node.id),
-            "stop_name": node.name or (f"Platform {node.platform}" if node.platform else node.id),
-            "location_type": LOCATION_TYPE[node.kind],
-            "parent_station": stop_id(graph),
-            "platform_code": node.platform or "",
-            "wheelchair_boarding": boarding,
-            "level_id": f"{graph.code}:{node.level}" if node.level else "",
-            "stop_lat": lat if node.kind == "entrance" else "",
-            "stop_lon": lon if node.kind == "entrance" else "",
-        })
+        rows.append(
+            {
+                "stop_id": stop_id(graph, node.id),
+                "stop_name": node.name
+                or (f"Platform {node.platform}" if node.platform else node.id),
+                "location_type": LOCATION_TYPE[node.kind],
+                "parent_station": stop_id(graph),
+                "platform_code": node.platform or "",
+                "wheelchair_boarding": boarding,
+                "level_id": f"{graph.code}:{node.level}" if node.level else "",
+                "stop_lat": lat if node.kind == "entrance" else "",
+                "stop_lon": lon if node.kind == "entrance" else "",
+            }
+        )
     return rows
 
 
@@ -93,23 +127,28 @@ def pathway_rows(graph):
             mode = PATHWAY_MODE[edge.mode]
         if edge.wheelchair is False and mode == PATHWAY_MODE["walkway"]:
             mode = PATHWAY_MODE["stairs"]
-        rows.append({
-            "pathway_id": f"{graph.code}:{edge.id}",
-            "from_stop_id": stop_id(graph, edge.start),
-            "to_stop_id": stop_id(graph, edge.end),
-            "pathway_mode": mode,
-            "is_bidirectional": 1 if edge.bidirectional else 0,
-            "stair_count": edge.stair_count if edge.stair_count is not None else "",
-            "max_slope": edge.slope if edge.slope is not None else "",
-            "min_width": edge.width if edge.width is not None else "",
-        })
+        rows.append(
+            {
+                "pathway_id": f"{graph.code}:{edge.id}",
+                "from_stop_id": stop_id(graph, edge.start),
+                "to_stop_id": stop_id(graph, edge.end),
+                "pathway_mode": mode,
+                "is_bidirectional": 1 if edge.bidirectional else 0,
+                "stair_count": edge.stair_count if edge.stair_count is not None else "",
+                "max_slope": edge.slope if edge.slope is not None else "",
+                "min_width": edge.width if edge.width is not None else "",
+            }
+        )
     return rows
 
 
 def level_rows(graph):
     return [
-        {"level_id": f"{graph.code}:{level.id}", "level_index": level.index,
-         "level_name": level.name or ""}
+        {
+            "level_id": f"{graph.code}:{level.id}",
+            "level_index": level.index,
+            "level_name": level.name or "",
+        }
         for level in graph.levels.values()
     ]
 

@@ -89,8 +89,11 @@ def report(args):
     """
     facts = snapshot.load(args.data_dir)
     if not facts:
-        print(f"no station snapshot under {Path(args.data_dir) / SNAPSHOT_DIR}\n"
-              f"run: python -m lift_access --data-dir {args.data_dir} refresh", file=sys.stderr)
+        print(
+            f"no station snapshot under {Path(args.data_dir) / SNAPSHOT_DIR}\n"
+            f"run: python -m lift_access --data-dir {args.data_dir} refresh",
+            file=sys.stderr,
+        )
         return 1
     stations, path = facts.stations, facts.path
     print(f"{len(stations)} stations from {path}\n")
@@ -128,8 +131,11 @@ def report(args):
             station = stations[code]
             if not station.claims_lift:
                 continue
-            serves = "all" if model.ALL_PLATFORMS in station.lift_platforms else (
-                ", ".join(sorted(station.lift_platforms)) or "none named")
+            serves = (
+                "all"
+                if model.ALL_PLATFORMS in station.lift_platforms
+                else (", ".join(sorted(station.lift_platforms)) or "none named")
+            )
             print(f"\n  {code:6} {station.name}  (lift at: {serves})")
             print(f"    {station.platform_access[:200]}")
     return 0
@@ -154,8 +160,7 @@ def write_golden(args):
         # either file is written so the diff a reviewer reads is the real one.
         for problem in data.problems:
             print(f"error: {problem}", file=sys.stderr)
-        print("golden refuses to write while the survey has lines it cannot read",
-              file=sys.stderr)
+        print("golden refuses to write while the survey has lines it cannot read", file=sys.stderr)
         return 1
     _write_document(golden.PATH, golden.build(facts, notices))
     if data:
@@ -164,8 +169,10 @@ def write_golden(args):
             golden.build_graph(facts, data, notices, survey.digest(args.data_dir)),
         )
     elif data.path is not None:
-        print(f"warning: {data.path} holds no observations; {golden.GRAPH_PATH.name} left as is",
-              file=sys.stderr)
+        print(
+            f"warning: {data.path} holds no observations; {golden.GRAPH_PATH.name} left as is",
+            file=sys.stderr,
+        )
     return 0
 
 
@@ -175,9 +182,11 @@ def _write_document(path, document):
     changes = golden.differences(before, document)
     added = golden.new_notices(before, document)
     print(f"wrote {path}")
-    print(f"{len(document['stations'])} stations, {len(document['verdicts'])} notices "
-          f"({len(added)} newly pinned), {len(changes)} line(s) changed"
-          + (":" if changes or added else ""))
+    print(
+        f"{len(document['stations'])} stations, {len(document['verdicts'])} notices "
+        f"({len(added)} newly pinned), {len(changes)} line(s) changed"
+        + (":" if changes or added else "")
+    )
     for line in changes:
         print(f"  {line}")
     for v in added:
@@ -230,14 +239,19 @@ def write_questionnaire(args):
         print(f"not in the snapshot: {', '.join(missing)}", file=sys.stderr)
         return 1
     if len(codes) == 1 and not args.out:
-        print(questionnaire.render(facts.station(codes[0]), by_code.get(codes[0], ()),
-                                   snapshot_name=facts.path.name), end="")
+        print(
+            questionnaire.render(
+                facts.station(codes[0]), by_code.get(codes[0], ()), snapshot_name=facts.path.name
+            ),
+            end="",
+        )
         return 0
     out_dir = Path(args.out or "out/questionnaire")
     out_dir.mkdir(parents=True, exist_ok=True)
     for code in codes:
-        text = questionnaire.render(facts.station(code), by_code.get(code, ()),
-                                    snapshot_name=facts.path.name)
+        text = questionnaire.render(
+            facts.station(code), by_code.get(code, ()), snapshot_name=facts.path.name
+        )
         (out_dir / f"{code}.md").write_text(text, encoding="utf-8")
     print(f"wrote {len(codes)} questionnaire(s) to {out_dir}")
     return 0
@@ -262,8 +276,7 @@ def write_seed(args):
         path = directory / f"{code}.jsonl"
         if path.exists():
             # A log is append-only and a second seed would duplicate every line.
-            print(f"{path} exists; append corrections to it rather than reseeding",
-                  file=sys.stderr)
+            print(f"{path} exists; append corrections to it rather than reseeding", file=sys.stderr)
             status = 1
             continue
         directory.mkdir(parents=True, exist_ok=True)
@@ -284,9 +297,11 @@ def validate(args):
         for line in problems + found:
             print(f"{code}: {line}")
         wrong += len(problems) + len(found)
-        print(f"{code}: {len(data.observations[code])} observation(s), "
-              f"{len(graph.nodes)} nodes, {len(graph.edges)} edges, "
-              f"{'complete' if graph.complete else 'incomplete'}")
+        print(
+            f"{code}: {len(data.observations[code])} observation(s), "
+            f"{len(graph.nodes)} nodes, {len(graph.edges)} edges, "
+            f"{'complete' if graph.complete else 'incomplete'}"
+        )
     print(f"{len(graphs)} station(s), {wrong} problem(s)")
     return 1 if wrong else 0
 
@@ -301,9 +316,11 @@ def graph_report(args):
     for code, (graph, problems) in graphs.items():
         station = facts.station(code)
         reached = graph_module.step_free_platforms(graph)
-        print(f"\n{code:6} {station.name if station else ''}  "
-              f"({len(data.observations[code])} observations"
-              f"{', incomplete' if not graph.complete else ''})")
+        print(
+            f"\n{code:6} {station.name if station else ''}  "
+            f"({len(data.observations[code])} observations"
+            f"{', incomplete' if not graph.complete else ''})"
+        )
         for label in graph.platforms():
             if label in reached:
                 print(f"    platform {label}: {graph_module.describe_route(graph, reached[label])}")
@@ -354,16 +371,20 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="lift_access", description="Station accessibility facts for the lift site."
     )
-    parser.add_argument("--data-dir", default=DEFAULT_DATA_DIR,
-                        help="collector storage root (env: LIFT_STATUS_DATA_DIR)")
+    parser.add_argument(
+        "--data-dir",
+        default=DEFAULT_DATA_DIR,
+        help="collector storage root (env: LIFT_STATUS_DATA_DIR)",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     fetch_cmd = sub.add_parser("refresh", help="fetch the station facts and write the snapshot")
     fetch_cmd.set_defaults(run=refresh)
 
     report_cmd = sub.add_parser("report", help="print what the current snapshot says")
-    report_cmd.add_argument("--all", action="store_true",
-                            help="also print every station that claims a lift")
+    report_cmd.add_argument(
+        "--all", action="store_true", help="also print every station that claims a lift"
+    )
     report_cmd.set_defaults(run=report)
 
     golden_cmd = sub.add_parser(
@@ -372,26 +393,33 @@ def main(argv=None) -> int:
     golden_cmd.set_defaults(run=write_golden)
 
     q_cmd = sub.add_parser("questionnaire", help="write the step-free access form for a station")
-    q_cmd.add_argument("codes", nargs="*", help="station codes; none means every station "
-                       "with a notice on record")
+    q_cmd.add_argument(
+        "codes", nargs="*", help="station codes; none means every station with a notice on record"
+    )
     q_cmd.add_argument("--all", action="store_true", help="every station in the snapshot")
-    q_cmd.add_argument("--out", help="directory to write into (default out/questionnaire; "
-                       "one code with no --out prints to stdout)")
+    q_cmd.add_argument(
+        "--out",
+        help="directory to write into (default out/questionnaire; "
+        "one code with no --out prints to stdout)",
+    )
     q_cmd.set_defaults(run=write_questionnaire)
 
     seed_cmd = sub.add_parser("seed", help="draft a station's observation log from its page")
     seed_cmd.add_argument("codes", nargs="+")
-    seed_cmd.add_argument("--write", action="store_true",
-                          help="write survey/<CODE>.jsonl instead of printing; refuses to "
-                               "overwrite")
+    seed_cmd.add_argument(
+        "--write",
+        action="store_true",
+        help="write survey/<CODE>.jsonl instead of printing; refuses to overwrite",
+    )
     seed_cmd.set_defaults(run=write_seed)
 
     validate_cmd = sub.add_parser("validate", help="check the observation log and its graphs")
     validate_cmd.add_argument("codes", nargs="*")
     validate_cmd.set_defaults(run=validate)
 
-    graph_cmd = sub.add_parser("graph-report",
-                               help="what the graph says beside what the prose says")
+    graph_cmd = sub.add_parser(
+        "graph-report", help="what the graph says beside what the prose says"
+    )
     graph_cmd.add_argument("codes", nargs="*")
     graph_cmd.set_defaults(run=graph_report)
 

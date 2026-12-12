@@ -113,7 +113,7 @@ CONTEXT = {
         "exit the station, cross over the railway using the road bridge between Railway Road and "
         "Ardeevin Road and re-enter the station using the ramp on Ardeevin Road. The station has "
         "a ticket office which is manned for a period in the morning, and accessible ticket "
-        "machines available when the ticket office is closed."
+        "machines available when the ticket office is closed.",
     ),
     "GSTON": (
         143,
@@ -128,7 +128,7 @@ CONTEXT = {
         "1 is restricted for passengers with reduced mobility as the ramp that leads down from "
         "the public road to the platform is not easily accessible due to its location and the "
         "camber of the road at the access point. The station is unmanned but ticket machines are "
-        "available on the platforms."
+        "available on the platforms.",
     ),
     "LSLND": (
         144,
@@ -146,7 +146,7 @@ CONTEXT = {
         "route is difficult for a person with reduced mobility to use if they are dropped off at "
         "the station car park. The station is unstaffed with the main station building being "
         "closed to the public, but a ticket machine, that is accessible to wheelchair users, is "
-        "available on each platform at the station."
+        "available on each platform at the station.",
     ),
     "BTEER": (
         146,
@@ -162,7 +162,7 @@ CONTEXT = {
         "adjacent to the station car park and is owned by IÉ. The station is staffed between "
         "07:00 and 16:00, Monday to Thursday, and between 06:00 and 15:00 on a Friday. Outside of "
         "these times there is also a ticket machine available at the station that is accessible "
-        "to wheelchair users."
+        "to wheelchair users.",
     ),
     "RMORE": (
         147,
@@ -178,7 +178,7 @@ CONTEXT = {
         "07:00 and 19:00 Monday to Saturday and between 08:00 and 19:00 on Sundays. Outside of "
         "these times ticket machines are available on the platforms which are accessible to "
         "wheelchair users. In addition to the car parking space, there is a small "
-        "maintenance/siding area to the east of the station car park."
+        "maintenance/siding area to the east of the station car park.",
     ),
     "ATHY": (
         148,
@@ -192,7 +192,7 @@ CONTEXT = {
         "84 standard spaces and 4 accessible parking bays. The station has limited staff "
         "availability and does not have a booking office. Instead, tickets can be purchased from "
         "two ticket machines next to the station entrance. These ticket machines are accessible "
-        "for wheelchair users."
+        "for wheelchair users.",
     ),
     "RDRUM": (
         150,
@@ -208,7 +208,7 @@ CONTEXT = {
         "service requirements, and this means that these services are not accessible for "
         "passengers with reduced mobility. The station has a small car park with 20 spaces "
         "including one accessible parking bay. The station is unmanned but two ticket machines "
-        "are available, with one being accessible for wheelchair users."
+        "are available, with one being accessible for wheelchair users.",
     ),
     "MYNTH": (
         151,
@@ -229,7 +229,7 @@ CONTEXT = {
         "installation of OHLE lines and stanchions that are required to run the new DART+ "
         "electric trains that will be introduced on the line. In addition to achieving "
         "accessibility compliance, the Station Accessibility Programme interventions at Maynooth "
-        "have also been considered for their complementarity with the planned DART+ works."
+        "have also been considered for their complementarity with the planned DART+ works.",
     ),
     "BOYLE": (
         152,
@@ -243,7 +243,7 @@ CONTEXT = {
         "able to board most trains at this station. The station has a car park with 55 standard "
         "spaces and 3 accessible parking bays. The station has a ticket office which is staffed "
         "between 07:00 and 15:30, Monday to Friday. Additionally, the station has two ticket "
-        "machines which are accessible to wheelchair users."
+        "machines which are accessible to wheelchair users.",
     ),
     "CLMRS": (
         154,
@@ -259,7 +259,7 @@ CONTEXT = {
         "park with 30 standard spaces and 2 accessible parking bays. The station has a ticket "
         "office but opening times are sometimes restricted. Outside of the ticket office opening "
         "hours, tickets can be purchased from ticket machines at the station entrance. One of "
-        "these machines is accessible to wheelchair users."
+        "these machines is accessible to wheelchair users.",
     ),
     "GHANE": (
         155,
@@ -277,7 +277,7 @@ CONTEXT = {
         "Glounthaune. This would mean that passengers with reduced mobility would potentially "
         "have to travel to Cork, Carrigtwohill or Cobh, depending on the destination of the "
         "train, before returning to Glounthaune. The station does not have a ticket office, but "
-        "two ticket machines are available, with one being accessible for wheelchair users."
+        "two ticket machines are available, with one being accessible for wheelchair users.",
     ),
     "RBROK": (
         157,
@@ -295,7 +295,7 @@ CONTEXT = {
         "would require most potential passengers to walk at least 400m via a road bridge to the "
         "nearby houses. A shorter pedestrian route is available to platform 1 but this does not "
         "provide step free access to the station. The station is unstaffed, but tickets can be "
-        "purchased from a ticket machine on platform 2."
+        "purchased from a ticket machine on platform 2.",
     ),
     "LFORD": (
         158,
@@ -311,7 +311,7 @@ CONTEXT = {
         "access to platform 2 could be limited. The station has a small car park with 27 standard "
         "spaces and 2 accessible parking bays. The station has previously had a staffed ticket "
         "office, but this is currently closed with ticket machines available for purchasing "
-        "tickets. The ticket machines are accessible for wheelchair users."
+        "tickets. The ticket machines are accessible for wheelchair users.",
     ),
     "ARKLW": (
         160,
@@ -327,7 +327,7 @@ CONTEXT = {
         "standard spaces and 9 accessible parking bays. The station is staffed between 05:30 and "
         "21:00 and has a ticket office and toilet facilities which are available for passengers. "
         "Additionally, the station also has ticket machines which are accessible for wheelchair "
-        "users."
+        "users.",
     ),
     "WLOW": (
         162,
@@ -340,6 +340,6 @@ CONTEXT = {
         "The station has a car park with 64 standard spaces and 4 accessible bays. The station is "
         "staffed throughout the day, with a ticket office and toilet facilities. Additionally, "
         "there are two ticket machines next to the station entrance which are accessible to "
-        "wheelchair users."
+        "wheelchair users.",
     ),
 }

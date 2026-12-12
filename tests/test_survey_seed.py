@@ -38,18 +38,23 @@ class RoundTrip(unittest.TestCase):
         for code in PROSE:
             _, g, _ = build(code)
             page = set(station(code).lift_platforms) - {model.ALL_PLATFORMS}
-            entrance_lifts = {e.equipment for e in g.edges.values()
-                              if e.mode == "lift" and "entrance" in e.id}
+            entrance_lifts = {
+                e.equipment for e in g.edges.values() if e.mode == "lift" and "entrance" in e.id
+            }
             self.assertEqual(set(graph.lift_platforms(g)), page, code)
             self.assertTrue(all(e.startswith("lift-entrance") for e in entrance_lifts), code)
 
     def test_a_general_claim_gives_a_note_and_no_lift(self):
         for code in ("HZLCH", "BBRHY", "DCKLS"):
             _, g, _ = build(code)
-            self.assertEqual([e for e in g.edges.values() if e.mode == "lift"
-                              and "entrance" not in e.id], [], code)
-            self.assertTrue(any("without saying which platform" in text for text, _ in g.notes),
-                            code)
+            self.assertEqual(
+                [e for e in g.edges.values() if e.mode == "lift" and "entrance" not in e.id],
+                [],
+                code,
+            )
+            self.assertTrue(
+                any("without saying which platform" in text for text, _ in g.notes), code
+            )
 
     def test_lifts_and_ramps_is_a_sequence(self):
         _, g, _ = build("HZLCH")
@@ -125,8 +130,11 @@ class RoundTrip(unittest.TestCase):
             facts = station(code)
             for obj in seed.observations(facts, SNAPSHOT):
                 field = obj["source"]["field"]
-                prose = facts.platform_access if field == "platformAccess" \
+                prose = (
+                    facts.platform_access
+                    if field == "platformAccess"
                     else facts.ticket_office_access
+                )
                 quote = " ".join(obj["source"]["quote"].split())
                 if quote:
                     self.assertIn(quote, " ".join(prose.split()), code)

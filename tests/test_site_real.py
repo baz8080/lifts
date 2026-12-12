@@ -119,7 +119,8 @@ class TestRealCorpus(unittest.TestCase):
         # widen model.KIND_PATTERNS or add the head to the ignore list below.
         ignored = set()
         missed = [
-            (head, text) for head, text in model.unclassified_mentions(DB_PATH)
+            (head, text)
+            for head, text in model.unclassified_mentions(DB_PATH)
             if head not in ignored
         ]
         self.assertEqual(missed, [])
@@ -296,7 +297,8 @@ class TestAccessVerdictsOnTheRealCorpus(unittest.TestCase):
             # Its own interval arithmetic, not render's, so a wrong _overlaps
             # shows up here: listed at the same instant, or both still up.
             expected = {
-                o.id: o.kind == "escalator" and any(
+                o.id: o.kind == "escalator"
+                and any(
                     x.kind == "lift"
                     and (
                         max(x.first_seen, o.first_seen) < min(x.end, o.end)
@@ -377,8 +379,11 @@ class TestTheSurveyOnTheRealCorpus(unittest.TestCase):
                 if o.source.get("kind") != "irishrail-page":
                     continue
                 field = o.source["field"]
-                prose = station.platform_access if field == "platformAccess" \
+                prose = (
+                    station.platform_access
+                    if field == "platformAccess"
                     else station.ticket_office_access
+                )
                 quote = " ".join(o.source["quote"].split())
                 if quote:
                     self.assertIn(quote, " ".join(prose.split()), f"{code} line {o.line}")
@@ -407,13 +412,17 @@ class TestTheSurveyOnTheRealCorpus(unittest.TestCase):
             theirs = self.facts.verdict(code, kind, text)
             if ours.state == "alternative":
                 confirmed = any(
-                    e.source.get("kind") in human for e in g.edges.values()
+                    e.source.get("kind") in human
+                    for e in g.edges.values()
                     if e.confidence in graph.CONFIRMED
                 )
                 self.assertTrue(theirs.state == "alternative" or confirmed, (code, ours.detail))
             if ours.state == "lost" and theirs.state == "lost":
-                self.assertTrue(set(theirs.platforms) <= set(ours.platforms) or
-                                set(ours.platforms) <= set(theirs.platforms), (code, ours.detail))
+                self.assertTrue(
+                    set(theirs.platforms) <= set(ours.platforms)
+                    or set(ours.platforms) <= set(theirs.platforms),
+                    (code, ours.detail),
+                )
 
     def test_no_graph_verdict_says_a_lift_remained(self):
         for code, kind, _, text in self.notices:
@@ -427,8 +436,10 @@ class TestTheSurveyOnTheRealCorpus(unittest.TestCase):
         for code, kind, _, text in self.notices:
             if code not in self.graphs:
                 continue
-            quotes = {" ".join(str(o.source.get("quote", "")).split())
-                      for o in self.survey.observations[code]}
+            quotes = {
+                " ".join(str(o.source.get("quote", "")).split())
+                for o in self.survey.observations[code]
+            }
             detail = graph.verdict(self.graphs[code][0], kind, text).detail
             for quote in re.findall(r'"([^"]+)"', detail):
                 self.assertIn(" ".join(quote.split()), quotes, code)
@@ -451,13 +462,13 @@ class TestTheSurveyOnTheRealCorpus(unittest.TestCase):
     def test_every_notice_at_a_logged_station_reaches_the_graph_file(self):
         keys = {(v["code"], v["kind"], v["text"]) for v in self._graph_document()["verdicts"]}
         logged = self._logged_codes()
-        self.assertEqual(keys, {(code, kind, text) for code, kind, _, text in self.notices
-                                if code in logged})
+        self.assertEqual(
+            keys, {(code, kind, text) for code, kind, _, text in self.notices if code in logged}
+        )
 
     def test_the_graph_golden_file_is_what_the_survey_says_today(self):
         stored = json.loads(golden.GRAPH_PATH.read_text(encoding="utf-8"))
-        current = golden.build_graph(self.facts, self.survey, self.notices,
-                                     survey.digest(DATA_DIR))
+        current = golden.build_graph(self.facts, self.survey, self.notices, survey.digest(DATA_DIR))
         changes = golden.differences(stored, current)
         self.assertEqual(
             changes,

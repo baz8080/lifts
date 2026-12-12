@@ -16,10 +16,12 @@ PEARSE_NOTICES = [
 
 class TheForm(unittest.TestCase):
     def setUp(self):
-        self.pearse = questionnaire.render(station("PERSE"), PEARSE_NOTICES,
-                                           snapshot_name="irishrail-20260901.jsonl")
-        self.athy = questionnaire.render(station("ATHY"), [],
-                                         snapshot_name="irishrail-20260901.jsonl")
+        self.pearse = questionnaire.render(
+            station("PERSE"), PEARSE_NOTICES, snapshot_name="irishrail-20260901.jsonl"
+        )
+        self.athy = questionnaire.render(
+            station("ATHY"), [], snapshot_name="irishrail-20260901.jsonl"
+        )
 
     def test_it_quotes_both_fields(self):
         self.assertIn("> Ramp to platform 1 (City Centre and northbound)", self.pearse)
@@ -36,8 +38,9 @@ class TheForm(unittest.TestCase):
         self.assertIn("which machine is this", self.pearse.lower())
 
     def test_the_definitions_and_common_questions_come_first_and_last(self):
-        self.assertLess(self.pearse.index("Read this first"),
-                        self.pearse.index("Irish Rail's page"))
+        self.assertLess(
+            self.pearse.index("Read this first"), self.pearse.index("Irish Rail's page")
+        )
         self.assertIn("**When the lift is out.**", self.pearse)
         self.assertIn("un-assisted", self.pearse)
 
@@ -49,8 +52,9 @@ class TheForm(unittest.TestCase):
         self.assertNotIn("Station Accessibility Programme said", self.pearse)
 
     def test_a_discrepancy_is_put_to_the_reader(self):
-        limerick = questionnaire.render(station("LMRKJ"), [],
-                                        snapshot_name="irishrail-20260901.jsonl")
+        limerick = questionnaire.render(
+            station("LMRKJ"), [], snapshot_name="irishrail-20260901.jsonl"
+        )
         self.assertIn(questionnaire.PAGE_DISCREPANCIES["LMRKJ"], limerick)
         self.assertNotIn("disagree about", self.pearse)
 

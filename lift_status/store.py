@@ -260,7 +260,9 @@ class Store:
         ).fetchone():
             return
         self._open_listing(
-            row["id"], row["first_seen_run_id"], row["first_seen_at_utc"],
+            row["id"],
+            row["first_seen_run_id"],
+            row["first_seen_at_utc"],
             row["last_seen_at_utc"],
         )
 
@@ -317,10 +319,21 @@ class Store:
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                               'open', 0, NULL, NULL, 0)""",
                     (
-                        key, n["head"], n["text_raw"], n["start_raw"], n["start_utc"],
-                        n["end_raw"], n["end_utc"], n["location_codes"], n["products"],
-                        n["event_stops"], n["tz_ambiguous"],
-                        run_id, observed_at, run_id, observed_at,
+                        key,
+                        n["head"],
+                        n["text_raw"],
+                        n["start_raw"],
+                        n["start_utc"],
+                        n["end_raw"],
+                        n["end_utc"],
+                        n["location_codes"],
+                        n["products"],
+                        n["event_stops"],
+                        n["tz_ambiguous"],
+                        run_id,
+                        observed_at,
+                        run_id,
+                        observed_at,
                     ),
                 )
                 self._open_listing(cur.lastrowid, run_id, observed_at)
@@ -338,10 +351,18 @@ class Store:
                         reopen_count = reopen_count + ?
                        WHERE id = ?""",
                     (
-                        n["head"], n["text_raw"], n["start_raw"], n["start_utc"],
-                        n["end_raw"], n["end_utc"],
-                        n["location_codes"], n["products"], n["event_stops"], n["tz_ambiguous"],
-                        run_id, observed_at,
+                        n["head"],
+                        n["text_raw"],
+                        n["start_raw"],
+                        n["start_utc"],
+                        n["end_raw"],
+                        n["end_utc"],
+                        n["location_codes"],
+                        n["products"],
+                        n["event_stops"],
+                        n["tz_ambiguous"],
+                        run_id,
+                        observed_at,
                         1 if was_closed else 0,
                         1 if was_closed else 0,
                         existing["id"],

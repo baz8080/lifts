@@ -140,8 +140,10 @@ def replay(observations, station=None):
             continue
         if kind == "retract":
             if stores[fact["of"]].pop(fact["id"], None) is None:
-                problems.append(f"line {obs.line}: retracts {fact['of']} {fact['id']}, "
-                                "which the log had not recorded")
+                problems.append(
+                    f"line {obs.line}: retracts {fact['of']} {fact['id']}, "
+                    "which the log had not recorded"
+                )
             continue
         if _quote_gone(obs, station):
             problems.append(
@@ -154,20 +156,39 @@ def replay(observations, station=None):
             levels[fact["id"]] = Level(fact["id"], fact["index"], fact.get("name"), *common)
         elif kind == "node":
             nodes[fact["id"]] = Node(
-                fact["id"], fact["kind"], fact.get("name"), fact.get("platform"),
-                fact.get("level"), *common,
+                fact["id"],
+                fact["kind"],
+                fact.get("name"),
+                fact.get("platform"),
+                fact.get("level"),
+                *common,
             )
         elif kind == "equipment":
             equipment[fact["id"]] = Equipment(
-                fact["id"], fact["kind"], fact.get("name"), tuple(fact.get("landings") or ()),
-                fact.get("hours"), fact.get("call"), tuple(fact.get("aliases") or ()), *common,
+                fact["id"],
+                fact["kind"],
+                fact.get("name"),
+                tuple(fact.get("landings") or ()),
+                fact.get("hours"),
+                fact.get("call"),
+                tuple(fact.get("aliases") or ()),
+                *common,
             )
         else:
             edges[fact["id"]] = Edge(
-                fact["id"], fact["mode"], fact["from"], fact["to"],
-                fact.get("bidirectional", True), fact.get("gate"), fact.get("stair_count"),
-                fact.get("slope"), fact.get("width"), fact.get("hours"), fact.get("wheelchair"),
-                fact.get("equipment"), *common,
+                fact["id"],
+                fact["mode"],
+                fact["from"],
+                fact["to"],
+                fact.get("bidirectional", True),
+                fact.get("gate"),
+                fact.get("stair_count"),
+                fact.get("slope"),
+                fact.get("width"),
+                fact.get("hours"),
+                fact.get("wheelchair"),
+                fact.get("equipment"),
+                *common,
             )
     for edge in edges.values():
         for end in (edge.start, edge.end):
@@ -176,11 +197,13 @@ def replay(observations, station=None):
         if edge.equipment is not None:
             item = equipment.get(edge.equipment)
             if item is None:
-                problems.append(f"edge {edge.id} belongs to equipment {edge.equipment}, "
-                                "which is not recorded")
+                problems.append(
+                    f"edge {edge.id} belongs to equipment {edge.equipment}, which is not recorded"
+                )
             elif item.kind != edge.mode:
-                problems.append(f"edge {edge.id} is a {edge.mode} but {edge.equipment} "
-                                f"is a {item.kind}")
+                problems.append(
+                    f"edge {edge.id} is a {edge.mode} but {edge.equipment} is a {item.kind}"
+                )
     for node in nodes.values():
         if node.level is not None and node.level not in levels:
             problems.append(f"node {node.id} is on level {node.level}, which is not recorded")
@@ -228,8 +251,11 @@ def routes(graph, removed=frozenset(), confirmed_only=False):
         best[here] = path
         for there, edge in neighbours[here]:
             if there not in best:
-                step = (cost[0] + (edge.confidence not in CONFIRMED),
-                        cost[1] + (edge.mode == "lift"), cost[2] + 1)
+                step = (
+                    cost[0] + (edge.confidence not in CONFIRMED),
+                    cost[1] + (edge.mode == "lift"),
+                    cost[2] + 1,
+                )
                 heapq.heappush(heap, (step, there, path + (edge.id,)))
     return best
 
@@ -303,8 +329,10 @@ def join_notice(graph, kind, text):
         for label in named:
             node = platform_nodes.get(label)
             hits = [
-                item.id for item in candidates
-                if node is not None and any(
+                item.id
+                for item in candidates
+                if node is not None
+                and any(
                     node in (graph.edges[e].start, graph.edges[e].end)
                     for e in graph.edges_of(item.id)
                 )
@@ -355,8 +383,16 @@ def outcome(graph, kind, text):
         else:
             unaffected.append(label)
     return Outcome(
-        joined, tuple(sorted(removed)), tuple(lost), tuple(alternative), tuple(unconfirmed),
-        tuple(unaffected), tuple(never), unmatched, kept, confirmed_routes,
+        joined,
+        tuple(sorted(removed)),
+        tuple(lost),
+        tuple(alternative),
+        tuple(unconfirmed),
+        tuple(unaffected),
+        tuple(never),
+        unmatched,
+        kept,
+        confirmed_routes,
     )
 
 
@@ -370,7 +406,7 @@ def describe(graph, node_id):
 
 
 def describe_equipment(graph, equipment_id):
-    """"the lift between the concourse and platform 2", or its recorded name."""
+    """ "the lift between the concourse and platform 2", or its recorded name."""
     item = graph.equipment.get(equipment_id)
     if item is None:
         return equipment_id
@@ -384,15 +420,20 @@ def describe_equipment(graph, equipment_id):
 
 
 MODE_WORDS = {
-    "walkway": "a level walk", "ramp": "a ramp", "stairs": "stairs",
-    "footbridge-stairs": "the footbridge stairs", "subway-stairs": "the subway stairs",
-    "lift": "a lift", "escalator": "an escalator", "gate": "a gate",
+    "walkway": "a level walk",
+    "ramp": "a ramp",
+    "stairs": "stairs",
+    "footbridge-stairs": "the footbridge stairs",
+    "subway-stairs": "the subway stairs",
+    "lift": "a lift",
+    "escalator": "an escalator",
+    "gate": "a gate",
     "unsurveyed": "a way nobody has recorded",
 }
 
 
 def describe_route(graph, edge_ids):
-    """"a level walk to the concourse, then a lift to platform 2"."""
+    """ "a level walk to the concourse, then a lift to platform 2"."""
     if not edge_ids:
         return "level from the entrance"
     parts = []
@@ -433,7 +474,8 @@ def _escalator(graph, joined, text):
             edge = graph.edges[edge_id]
             ends = {edge.start, edge.end}
             beside = sorted(
-                other.equipment for other in graph.edges.values()
+                other.equipment
+                for other in graph.edges.values()
                 if other.mode == "lift" and {other.start, other.end} == ends and other.equipment
             )
             between = f"between {describe(graph, edge.start)} and {describe(graph, edge.end)}"
@@ -520,8 +562,11 @@ def verdict(graph, kind, text):
         state = "alternative"
     else:
         state = "unknown"
-        parts.insert(0, f"{which[0].upper()}{which[1:]} is on no step-free route to a "
-                        "platform in the survey, so what its outage removed is not established.")
+        parts.insert(
+            0,
+            f"{which[0].upper()}{which[1:]} is on no step-free route to a "
+            "platform in the survey, so what its outage removed is not established.",
+        )
     return model.Verdict(state, lost or tuple(result.alternative), " ".join(parts), leg)
 
 
