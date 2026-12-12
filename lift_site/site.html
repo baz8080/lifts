@@ -500,7 +500,7 @@ function bindStationSearch() {
   Object.keys(D.stations).forEach(function (code) {
     var name = D.stations[code];
     // two stations sharing a name would clobber each other here; qualify the
-    // second with its code, as station_slugs does for the page filenames
+    // second with its code, as page_slugs does for the page filenames
     if (NAMES.hasOwnProperty(name)) name += " (" + code + ")";
     NAMES[name] = code;
     idx[name] = [name];

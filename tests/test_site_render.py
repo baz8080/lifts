@@ -413,9 +413,7 @@ class TestStaleness(SiteModelCase):
 class TestSlugs(unittest.TestCase):
     def test_names_become_paths_and_collisions_get_the_code(self):
         self.assertEqual(
-            render.station_slugs(
-                {"A": "Rush and Lusk", "B": "Dún Laoghaire", "C": "Rush and Lusk"}
-            ),
+            render.page_slugs({"A": "Rush and Lusk", "B": "Dún Laoghaire", "C": "Rush and Lusk"}),
             {"A": "rush-and-lusk", "B": "dun-laoghaire", "C": "rush-and-lusk-c"},
         )
 

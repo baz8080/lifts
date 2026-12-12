@@ -89,7 +89,7 @@ def _short(instant):
     return instant.astimezone(DUBLIN).strftime("%Y-%m-%dT%H:%M") if instant else None
 
 
-def station_slugs(stations):
+def page_slugs(stations):
     """{code: slug}, made unique should two stations ever share a name."""
     slugs, taken = {}, set()
     for code, name in stations.items():
@@ -112,7 +112,7 @@ def build(outages, now, until, facts=None):
     # drop that month's outages from the shards, the stats and the headline.
     months = model.month_list(model.COLLECTION_START, max(now, until))
     stations = model.station_index(outages)
-    slugs = station_slugs(stations)
+    slugs = page_slugs(stations)
 
     by_station = defaultdict(list)
     for outage in outages:
