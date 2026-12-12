@@ -101,27 +101,18 @@ def page_slugs(stations):
     return slugs
 
 
-def build(outages, now, until, facts=None):
-    """Assemble every value the templates need, and nothing they do not.
-
-    `now` fixes only what is still in the future; `until` is where the collected
-    data stops, and every measured window ends there.
-    """
-    # To the later of the two clocks: the horizon comes from the collector and
-    # `now` from the builder, and a horizon in a month this list lacks would
-    # drop that month's outages from the shards, the stats and the headline.
-    months = model.month_list(model.COLLECTION_START, max(now, until))
-    stations = model.station_index(outages)
-    slugs = page_slugs(stations)
-
+def _group_by_station(outages):
     by_station = defaultdict(list)
     for outage in outages:
         by_station[outage.code].append(outage)
+    return by_station
 
+
+def _station_stats(by_station, months, now, until):
     # A station-month is stored only when something was listed. A quiet month
     # looks the same for every station, so its bar is stored once, under
-    # `blank`, and the page falls back to it - the payload then grows with
-    # outages rather than with stations × months.
+    # `blank` (see _blank_and_national), and the page falls back to it - the
+    # payload then grows with outages rather than with stations × months.
     stats = {}
     for code, rows in by_station.items():
         per_month = {}
@@ -142,7 +133,10 @@ def build(outages, now, until, facts=None):
                 if station_month["esc_cells"]:
                     per_month[year_month].append(station_month["esc_cells"])
         stats[code] = per_month
+    return stats
 
+
+def _blank_and_national(outages, months, now, until):
     blank, national = {}, {}
     for year_month in months:
         blank[year_month] = model.station_month([], year_month, now, until)["cells"]
@@ -155,19 +149,28 @@ def build(outages, now, until, facts=None):
             national_month["avail"],
             national_month["ongoing"],
         ]
+    return blank, national
 
-    # What is listed at the horizon, for the banner: the state of the network
-    # the last time anyone looked, which is not the same as the build clock.
+
+def _listed_at_horizon(outages):
+    # For the banner: the network the last time anyone looked, which is not the
+    # same as the build clock.
     live = [outage for outage in outages if outage.ongoing]
     current = {
         "stations": len({outage.code for outage in live}),
         "lifts": sum(1 for outage in live if outage.kind == "lift"),
         "escalators": sum(1 for outage in live if outage.kind == "escalator"),
     }
+    return current
 
+
+def _step_free_codes(stations, facts):
     # Hand-reviewed in lift_access, never inferred from the prose.
     step_free = sorted(c for c in stations if _step_free_note(c, facts))
+    return step_free
 
+
+def _network_counts(facts):
     # The feed names a station only when something is wrong with it, so a count
     # of them reads as the whole network without this.
     network = None
@@ -178,6 +181,27 @@ def build(outages, now, until, facts=None):
             "with_lift": tally["yes"],
             "no_lift": tally["no"],
         }
+    return network
+
+
+def build(outages, now, until, facts=None):
+    """Assemble every value the templates need, and nothing they do not.
+
+    `now` fixes only what is still in the future; `until` is where the collected
+    data stops, and every measured window ends there.
+    """
+    # To the later of the two clocks: the horizon comes from the collector and
+    # `now` from the builder, and a horizon in a month this list lacks would
+    # drop that month's outages from the shards, the stats and the headline.
+    months = model.month_list(model.COLLECTION_START, max(now, until))
+    stations = model.station_index(outages)
+    slugs = page_slugs(stations)
+    by_station = _group_by_station(outages)
+    stats = _station_stats(by_station, months, now, until)
+    blank, national = _blank_and_national(outages, months, now, until)
+    current = _listed_at_horizon(outages)
+    step_free = _step_free_codes(stations, facts)
+    network = _network_counts(facts)
 
     data = {
         "generated": _stamp(now),
