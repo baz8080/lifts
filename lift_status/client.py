@@ -126,6 +126,8 @@ class MessagesClient:
                 body = _decode(exc.read(), exc.headers)
             except Exception:  # pragma: no cover - body is best-effort context
                 pass
+            finally:
+                exc.close()
             if exc.code in (401, 403):
                 raise AuthError(
                     f"{exc.code} rejected key {self.masked_key}: {body}", status=exc.code

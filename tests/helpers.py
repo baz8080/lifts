@@ -2,7 +2,26 @@
 
 from __future__ import annotations
 
+import unittest
+
 from lift_status.client import MessagesError
+
+
+class QuietTestCase(unittest.TestCase):
+    """Holds back what the code under test prints, and shows it only if the test fails.
+
+    These tests drive the collector's alert banners and warnings on purpose, so
+    printed they bury a real failure. This is the runner's own --buffer, for one test.
+    """
+
+    def run(self, result=None):
+        if result is None or result.buffer:
+            return super().run(result)
+        result.buffer = True
+        try:
+            return super().run(result)
+        finally:
+            result.buffer = False
 
 
 def make_item(

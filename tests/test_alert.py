@@ -16,11 +16,12 @@ from pathlib import Path
 from unittest import mock
 
 from lift_status import __main__, alert
+from tests.helpers import QuietTestCase
 
 BANNER = "lift-status: the API key was rejected"
 
 
-class TheRepeatWindowOpensOnDelivery(unittest.TestCase):
+class TheRepeatWindowOpensOnDelivery(QuietTestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
@@ -154,7 +155,7 @@ class TheRepeatWindowOpensOnDelivery(unittest.TestCase):
         self.assertFalse(self.marker.exists())
 
 
-class TheMarkerLivesInTheDataDirTheCollectorWasGiven(unittest.TestCase):
+class TheMarkerLivesInTheDataDirTheCollectorWasGiven(QuietTestCase):
     def test_data_dir_flag_places_the_marker(self):
         # Under systemd's PrivateTmp the temp dir is new every run, so a marker
         # there never suppresses anything and a stuck fault pushes every poll.
