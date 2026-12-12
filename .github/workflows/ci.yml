@@ -33,6 +33,9 @@ jobs:
       - name: Lint
         run: uv run ruff check
 
+      - name: Format
+        run: uv run ruff format --check
+
       # The house dash is a spaced hyphen. Cheap to check, and it was an
       # unwritten rule for long enough to be worth writing down twice.
       - name: No em dashes
