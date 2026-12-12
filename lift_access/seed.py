@@ -143,16 +143,7 @@ class _Seeder:
             sentences[0] if sentences else "",
             name="the concourse or ticket office",
         )
-        for label, sentence in model.step_free_platforms(station):
-            node = self.platform(label, field, sentence)
-            self.edge(
-                f"level-p{label.lower()}",
-                "ramp" if RAMP.search(sentence) else "walkway",
-                CONCOURSE,
-                node,
-                field,
-                sentence,
-            )
+        self._level_platforms(station, field)
         for sentence in sentences:
             has_lift = bool(model.LIFT.search(sentence)) and not model.DENIES_LIFT.search(sentence)
             has_escalator = bool(model.ESCALATOR.search(sentence))
@@ -165,76 +156,13 @@ class _Seeder:
                 and not has_lift
                 and len(named) == 2
             ):
-                first_platform, second_platform = (self.platform(p, field, sentence) for p in named)
-                self.edge(
-                    f"link-p{named[0].lower()}-p{named[1].lower()}",
-                    "ramp" if RAMP.search(sentence) else "walkway",
-                    first_platform,
-                    second_platform,
-                    field,
-                    sentence,
-                )
+                self._platform_link(named, field, sentence)
                 continue
             if has_lift:
                 if named:
-                    for label in named:
-                        node = self.platform(label, field, sentence)
-                        ident = f"lift-p{label.lower()}"
-                        self.machine(ident, "lift", field, sentence)
-                        self.edge(ident, "lift", CONCOURSE, node, field, sentence, equipment=ident)
-                        if stairs:
-                            self.edge(
-                                f"stairs-p{label.lower()}",
-                                _stairs_mode(sentence),
-                                CONCOURSE,
-                                node,
-                                field,
-                                sentence,
-                            )
-                        if has_escalator:
-                            esc = f"escalator-p{label.lower()}"
-                            self.machine(esc, "escalator", field, sentence)
-                            self.edge(
-                                esc, "escalator", CONCOURSE, node, field, sentence, equipment=esc
-                            )
+                    self._platform_lifts(named, field, sentence, stairs, has_escalator)
                 elif model.leg_named(sentence) == model.ENTRANCE_LEG:
-                    self.node(
-                        SECOND_ENTRANCE,
-                        "entrance",
-                        field,
-                        sentence,
-                        name="the entrance the page names beside the platforms",
-                    )
-                    self.machine("lift-entrance-2", "lift", field, sentence)
-                    self.edge(
-                        "lift-entrance-2",
-                        "lift",
-                        SECOND_ENTRANCE,
-                        CONCOURSE,
-                        field,
-                        sentence,
-                        equipment="lift-entrance-2",
-                    )
-                    if stairs:
-                        self.edge(
-                            "stairs-entrance-2",
-                            _stairs_mode(sentence),
-                            SECOND_ENTRANCE,
-                            CONCOURSE,
-                            field,
-                            sentence,
-                        )
-                    if has_escalator:
-                        self.machine("escalator-entrance-2", "escalator", field, sentence)
-                        self.edge(
-                            "escalator-entrance-2",
-                            "escalator",
-                            SECOND_ENTRANCE,
-                            CONCOURSE,
-                            field,
-                            sentence,
-                            equipment="escalator-entrance-2",
-                        )
+                    self._second_entrance_lift(field, sentence, stairs, has_escalator)
                 elif model.ALL_PLATFORMS in station.lift_platforms:
                     self.note(
                         "The page claims a lift without saying which platform it serves, so "
@@ -243,23 +171,111 @@ class _Seeder:
                         sentence,
                     )
                 continue
-            if named and has_escalator:
-                for label in named:
-                    node = self.platform(label, field, sentence)
-                    esc = f"escalator-p{label.lower()}"
-                    self.machine(esc, "escalator", field, sentence)
-                    self.edge(esc, "escalator", CONCOURSE, node, field, sentence, equipment=esc)
-            if named and stairs:
-                for label in named:
-                    node = self.platform(label, field, sentence)
-                    self.edge(
-                        f"stairs-p{label.lower()}",
-                        _stairs_mode(sentence),
-                        CONCOURSE,
-                        node,
-                        field,
-                        sentence,
-                    )
+            self._platforms_without_lift(named, field, sentence, stairs, has_escalator)
+        self._reviewed_alternatives(station, field)
+
+    def _level_platforms(self, station, field):
+        for label, sentence in model.step_free_platforms(station):
+            node = self.platform(label, field, sentence)
+            self.edge(
+                f"level-p{label.lower()}",
+                "ramp" if RAMP.search(sentence) else "walkway",
+                CONCOURSE,
+                node,
+                field,
+                sentence,
+            )
+
+    def _platform_link(self, named, field, sentence):
+        first_platform, second_platform = (self.platform(p, field, sentence) for p in named)
+        self.edge(
+            f"link-p{named[0].lower()}-p{named[1].lower()}",
+            "ramp" if RAMP.search(sentence) else "walkway",
+            first_platform,
+            second_platform,
+            field,
+            sentence,
+        )
+
+    def _platform_lifts(self, named, field, sentence, stairs, has_escalator):
+        for label in named:
+            node = self.platform(label, field, sentence)
+            ident = f"lift-p{label.lower()}"
+            self.machine(ident, "lift", field, sentence)
+            self.edge(ident, "lift", CONCOURSE, node, field, sentence, equipment=ident)
+            if stairs:
+                self.edge(
+                    f"stairs-p{label.lower()}",
+                    _stairs_mode(sentence),
+                    CONCOURSE,
+                    node,
+                    field,
+                    sentence,
+                )
+            if has_escalator:
+                esc = f"escalator-p{label.lower()}"
+                self.machine(esc, "escalator", field, sentence)
+                self.edge(esc, "escalator", CONCOURSE, node, field, sentence, equipment=esc)
+
+    def _second_entrance_lift(self, field, sentence, stairs, has_escalator):
+        self.node(
+            SECOND_ENTRANCE,
+            "entrance",
+            field,
+            sentence,
+            name="the entrance the page names beside the platforms",
+        )
+        self.machine("lift-entrance-2", "lift", field, sentence)
+        self.edge(
+            "lift-entrance-2",
+            "lift",
+            SECOND_ENTRANCE,
+            CONCOURSE,
+            field,
+            sentence,
+            equipment="lift-entrance-2",
+        )
+        if stairs:
+            self.edge(
+                "stairs-entrance-2",
+                _stairs_mode(sentence),
+                SECOND_ENTRANCE,
+                CONCOURSE,
+                field,
+                sentence,
+            )
+        if has_escalator:
+            self.machine("escalator-entrance-2", "escalator", field, sentence)
+            self.edge(
+                "escalator-entrance-2",
+                "escalator",
+                SECOND_ENTRANCE,
+                CONCOURSE,
+                field,
+                sentence,
+                equipment="escalator-entrance-2",
+            )
+
+    def _platforms_without_lift(self, named, field, sentence, stairs, has_escalator):
+        if named and has_escalator:
+            for label in named:
+                node = self.platform(label, field, sentence)
+                esc = f"escalator-p{label.lower()}"
+                self.machine(esc, "escalator", field, sentence)
+                self.edge(esc, "escalator", CONCOURSE, node, field, sentence, equipment=esc)
+        if named and stairs:
+            for label in named:
+                node = self.platform(label, field, sentence)
+                self.edge(
+                    f"stairs-p{label.lower()}",
+                    _stairs_mode(sentence),
+                    CONCOURSE,
+                    node,
+                    field,
+                    sentence,
+                )
+
+    def _reviewed_alternatives(self, station, field):
         # The two reviewed step-free alternatives, at medium: a person read them.
         for (code, label), quoted in model.STEP_FREE_ALTERNATIVES.items():
             if code == station.code and model._alternative(station, label):
