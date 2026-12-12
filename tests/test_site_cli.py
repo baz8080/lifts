@@ -17,7 +17,10 @@ class TestParseNow(unittest.TestCase):
         self.assertEqual(_parse_now("2026-12-12T14:00:00+01:00"), ONE_PM)
 
     def test_a_timestamp_without_a_zone_is_taken_as_utc(self):
-        self.assertEqual(_parse_now(" 2026-12-12T13:00:00\n"), ONE_PM)
+        self.assertEqual(_parse_now("2026-12-12T13:00:00"), ONE_PM)
+
+    def test_surrounding_whitespace_is_ignored(self):
+        self.assertEqual(_parse_now(" 2026-12-12T13:00:00Z\n"), ONE_PM)
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ def _parse_now(value):
     """An ISO timestamp from the command line, as UTC.
 
     Accepts a trailing `z` as well as `Z`: `fromisoformat` takes only the capital,
-    up to 3.14 at least. Converts an explicit offset rather than overwriting it.
+    on 3.11 to 3.14. Converts an explicit offset rather than overwriting it.
     """
     text = value.strip()
     if text.endswith(("Z", "z")):
