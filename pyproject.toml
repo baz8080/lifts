@@ -26,7 +26,5 @@ package = false
 default-groups = ["dev", "site"]
 
 [tool.ruff]
-# The line length and rules come from the house config. Its target version is
-# inferred from requires-python above, the Raspberry Pi floor, so the pyupgrade
-# rules cannot suggest syntax the Pi will not run.
+# The target version is still requires-python above, the Raspberry Pi floor.
 extend = ".house/ruff.toml"

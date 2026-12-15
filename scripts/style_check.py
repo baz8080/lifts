@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refuse new breaches of .house/style/general.md rule 1 and its comment rules on the lines a branch changes.
+"""Refuse new house-style naming and comment breaches on the lines a branch changes.
 
     python3 scripts/style_check.py [--base REF] [FILE ...]
 

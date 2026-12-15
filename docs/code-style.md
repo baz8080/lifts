@@ -14,12 +14,10 @@ Before writing one of these again, use the one that exists:
 
 ## CSS
 
-The tokens, base CSS and row, bar and card components come from statusui
-(`CLAUDE.md` § The UI is shared). `lift_site/site.css` is this site's own: it
-names classes with words, takes its colours from the shared variables
-(`--critical`, `--maint`, `--warning`, `--good`, `--cell-empty`, `--muted`) and
-its sizes from the shared scale. Its own variables are the grid columns,
-`--row-cols` and `--stats-cols`, and `--kind-icon` for the bar glyphs.
+The scale and colours are statusui's (`CLAUDE.md` § The UI is shared).
+`lift_site/site.css` reads `--critical`, `--maint`, `--warning`, `--good`,
+`--cell-empty` and `--muted` from it, and defines its own `--row-cols` and
+`--stats-cols` (grid columns) and `--kind-icon` (the bar glyphs).
 
 ## The style check's blind spots
 
@@ -31,17 +29,15 @@ without a date. What it cannot see:
   not read; review catches those.
 - **A person is a handle.** A name beside a date is refused only as `@name`: to
   a regex, a station such as "by Pearse" looks the same as a person.
-- Two-letter codes, function length and a missed shared helper, as the house
-  page says.
 
 ## Dashes
 
 `scripts/no-em-dash.sh` is stricter than `.house/style/writing.md` §
-Punctuation: it refuses an en dash in a numeric range too, so a range here is
-written with a hyphen (`2019-2024`). It skips `.house/`, the hub's copy.
+Punctuation: it refuses an en dash in a numeric range too, because a byte grep
+cannot tell a range from prose. A range here is written with a hyphen
+(`2019-2024`).
 
 ## Proving a sweep safe
 
 The house page's "affected test suites" means the full suite with
-`LIFT_STATUS_DATA_DIR` set: without it `tests/test_site_real.py` skips, and a
-sweep that moved what the site publishes passes unseen.
+`LIFT_STATUS_DATA_DIR` set (`CLAUDE.md` says why).
