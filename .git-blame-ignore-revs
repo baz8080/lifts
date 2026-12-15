@@ -2,3 +2,5 @@
 #   git config blame.ignoreRevsFile .git-blame-ignore-revs
 # ruff format, first pass over every module
 5330653bd593048a1365c469dcf54def98ea92a3
+# ruff format at 120 columns for the house style
+ece6cd9677e5bb37ec0bdb37406f9cc0f51dfe14
