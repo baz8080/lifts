@@ -33,3 +33,15 @@ without a date. What it cannot see:
   a regex, a station such as "by Pearse" looks the same as a person.
 - Two-letter codes, function length and a missed shared helper, as the house
   page says.
+
+## Dashes
+
+`scripts/no-em-dash.sh` is stricter than `.house/style/writing.md` §
+Punctuation: it refuses an en dash in a numeric range too, so a range here is
+written with a hyphen (`2019-2024`). It skips `.house/`, the hub's copy.
+
+## Proving a sweep safe
+
+The house page's "affected test suites" means the full suite with
+`LIFT_STATUS_DATA_DIR` set: without it `tests/test_site_real.py` skips, and a
+sweep that moved what the site publishes passes unseen.
