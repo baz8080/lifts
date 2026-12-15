@@ -81,9 +81,7 @@ class SiteModelCase(unittest.TestCase):
             self.poll(at + i * every, [])
 
     def fail_run(self, at):
-        self.store.record_run_failure(
-            f"run-{next(_run_counter)}", iso(at), iso(at), "unreachable", None, "boom", 3
-        )
+        self.store.record_run_failure(f"run-{next(_run_counter)}", iso(at), iso(at), "unreachable", None, "boom", 3)
 
     def load(self, now=NOW):
         self.store.conn.commit()
@@ -121,12 +119,8 @@ class TestClassification(unittest.TestCase):
         self.assertFalse(model.is_planned(None))
 
     def test_planned_maintenance_and_engineering_works_are_planned_too(self):
-        self.assertTrue(
-            model.is_planned("The lift is currently out of service due to planned maintenance.")
-        )
-        self.assertTrue(
-            model.is_planned("The lift is currently out of service due to engineering works.")
-        )
+        self.assertTrue(model.is_planned("The lift is currently out of service due to planned maintenance."))
+        self.assertTrue(model.is_planned("The lift is currently out of service due to engineering works."))
 
 
 class TestStation(SiteModelCase):
@@ -286,9 +280,7 @@ class TestMergeEdits(SiteModelCase):
         # still open, sorts between the closed notice and its replacement -
         # matching only against the newest chain would leave them unmerged.
         platform_two = lift(text="The lift at platform 2 is currently out of service.")
-        platform_one = lift(
-            text="The lift at platform 1 is currently out of service.", start="2026-08-02T09:00:00"
-        )
+        platform_one = lift(text="The lift at platform 1 is currently out of service.", start="2026-08-02T09:00:00")
         edit = T0 + timedelta(minutes=30)
         platform_two_reworded = dict(platform_two, head="Athy - Lifts out of order")
         self.poll(T0, [platform_two, platform_one])
@@ -303,9 +295,7 @@ class TestMergeEdits(SiteModelCase):
 
     def test_two_notices_up_at_once_at_one_station_stay_two(self):
         platform_one = lift(text="The lift at platform 1 is currently out of service.")
-        platform_two = lift(
-            text="The lift at platform 2 is currently out of service.", start="2026-08-02T09:00:00"
-        )
+        platform_two = lift(text="The lift at platform 2 is currently out of service.", start="2026-08-02T09:00:00")
         self.poll(T0, [platform_one])
         self.poll(T0 + timedelta(minutes=30), [platform_one, platform_two])
         self.poll(T0 + timedelta(minutes=60), [platform_two])
@@ -336,9 +326,7 @@ class TestStationMonth(SiteModelCase):
         self.assertEqual(station_month["cells"][20:], "9" * 11)
         self.assertEqual((station_month["faults"], station_month["planned"]), (1, 0))
         # three of the three days watched were listed
-        self.assertEqual(
-            (station_month["observed"], station_month["against"], station_month["avail"]), (3, 3, 0)
-        )
+        self.assertEqual((station_month["observed"], station_month["against"], station_month["avail"]), (3, 3, 0))
         self.assertIsNone(station_month["esc_cells"])
         self.assertFalse(station_month["ongoing"])
 
@@ -372,9 +360,7 @@ class TestStationMonth(SiteModelCase):
         self.assertEqual(station_month["cells"][7], "1")
         # The escalator never paints the lift bar: it has one of its own.
         self.assertEqual(station_month["esc_cells"][7], "1")
-        station_month = self.cells(
-            [outage for outage in outages if outage.kind == "escalator" or outage.planned]
-        )
+        station_month = self.cells([outage for outage in outages if outage.kind == "escalator" or outage.planned])
         self.assertEqual((station_month["cells"][7], station_month["esc_cells"][7]), ("5", "1"))
         station_month = self.cells([outage for outage in outages if outage.planned])
         self.assertEqual(station_month["cells"][7], "5")
@@ -400,9 +386,7 @@ class TestStationMonth(SiteModelCase):
         self.poll(T0 + timedelta(hours=1), [esc])
         self.poll(T0 + timedelta(days=2), [esc])
         station_month = self.cells(self.load())
-        self.assertEqual(
-            (station_month["cells"][7:10], station_month["esc_cells"][7:10]), ("100", "111")
-        )
+        self.assertEqual((station_month["cells"][7:10], station_month["esc_cells"][7:10]), ("100", "111"))
         self.assertEqual(
             (
                 station_month["observed"],
@@ -437,9 +421,7 @@ class TestStationMonth(SiteModelCase):
         # ... and they change colour with it: one blue for works that count and
         # works that do not said opposite things in the same shade.
         self.assertEqual(station_month["cells"][7:16], "6" * 9)
-        self.assertEqual(
-            (station_month["against"], station_month["avail"], station_month["grade"]), (9, 0, "F")
-        )
+        self.assertEqual((station_month["against"], station_month["avail"], station_month["grade"]), (9, 0, "F"))
 
     def test_a_day_carries_the_worst_of_what_was_listed_on_it(self):
         """Three shades can share a day now, so the ranking is explicit.
@@ -701,9 +683,7 @@ class TestTheCollectorChecks(SiteModelCase):
             T0,
             [
                 lift(),
-                lift(
-                    head="Athy - Lift unavailable", text="The lift at platform 2 is out of service."
-                ),
+                lift(head="Athy - Lift unavailable", text="The lift at platform 2 is out of service."),
                 lift(head="Service delay +15", text="Due to a signal fault.", codes=["X"]),
                 lift(
                     head="Customer notice",
@@ -714,9 +694,7 @@ class TestTheCollectorChecks(SiteModelCase):
         )
         self.store.conn.commit()
         missed = model.unclassified_mentions(self.dir / "lift_status.db")
-        self.assertEqual(
-            [head for head, _ in missed], ["Athy - Lift unavailable", "Customer notice"]
-        )
+        self.assertEqual([head for head, _ in missed], ["Athy - Lift unavailable", "Customer notice"])
 
     def test_the_classifier_finds_every_head_the_mention_check_finds(self):
         # The guard is wider than the classifier or it checks nothing.
@@ -737,6 +715,4 @@ class TestTheCollectorChecks(SiteModelCase):
         self.poll(datetime(2026, 8, 12, 9, 0, tzinfo=UTC), [lift()])
         self.load()
         thin = model.thin_days(self.dir / "lift_status.db", self.until)
-        self.assertEqual(
-            thin, [(datetime(2026, 8, 9).date(), 0), (datetime(2026, 8, 10).date(), 2)]
-        )
+        self.assertEqual(thin, [(datetime(2026, 8, 9).date(), 0), (datetime(2026, 8, 10).date(), 2)])

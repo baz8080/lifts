@@ -108,9 +108,7 @@ class TestApplyResponseFailuresLeaveMessagesUntouched(PollTestCase):
 
     def _open_count(self):
         with Store(self.data_dir) as store:
-            return store.conn.execute(
-                "SELECT COUNT(*) FROM messages WHERE status = 'open'"
-            ).fetchone()[0]
+            return store.conn.execute("SELECT COUNT(*) FROM messages WHERE status = 'open'").fetchone()[0]
 
     def test_auth_failure_leaves_open_messages_open(self):
         self._seed_two_open_messages()

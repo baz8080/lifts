@@ -61,9 +61,7 @@ def _platform_paragraph(graph, label, node, route):
         if graph.complete:
             ways = _ways(graph, node, stepped_only=True)
             body = "no. " + (
-                f"It is reached by {', or '.join(ways)}."
-                if ways
-                else "The survey records no way to it without steps."
+                f"It is reached by {', or '.join(ways)}." if ways else "The survey records no way to it without steps."
             )
         else:
             ways = _ways(graph, node, stepped_only=False)
@@ -117,9 +115,7 @@ def render(graph, station=None):
         for edge in sorted(edges, key=lambda e: (e.mode != "walkway", e.mode)):
             other = edge.start if edge.end == entrance else edge.end
             if edge.mode == "unsurveyed":
-                ways.append(
-                    f"how you reach {access_graph.describe(graph, other)} is {WORDS[edge.mode]}"
-                )
+                ways.append(f"how you reach {access_graph.describe(graph, other)} is {WORDS[edge.mode]}")
             else:
                 ways.append(
                     f"{WORDS[edge.mode]} to {access_graph.describe(graph, other)}"
@@ -141,8 +137,7 @@ def render(graph, station=None):
             for edge_id in graph.edges_of(item.id):
                 edge = graph.edges[edge_id]
                 spans.append(
-                    f"between {access_graph.describe(graph, edge.start)} "
-                    f"and {access_graph.describe(graph, edge.end)}"
+                    f"between {access_graph.describe(graph, edge.start)} and {access_graph.describe(graph, edge.end)}"
                 )
             line = (
                 f"- {_cap(item.name) if item.name else _cap(kind) + ' ' + item.id}: "

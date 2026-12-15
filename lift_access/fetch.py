@@ -171,9 +171,7 @@ def write_snapshot(path, records, fetched_at=None):
     the scheduled job opens no PR.
     """
     fetched_at = fetched_at or _now()
-    lines = sorted(
-        json.dumps({"fetched_at_utc": fetched_at, **record}, sort_keys=True) for record in records
-    )
+    lines = sorted(json.dumps({"fetched_at_utc": fetched_at, **record}, sort_keys=True) for record in records)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path

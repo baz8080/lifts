@@ -1,5 +1,9 @@
 # Working in this repository
 
+<!-- house-style:begin - managed by baz8080/baz8080-house-style; change it there, not here -->
+@.house/CLAUDE.md
+<!-- house-style:end -->
+
 Three things live here: `lift_status`, a collector that snapshots Irish Rail's
 realtime service-message feed every 30 minutes; `lift_site`, a static site
 generator that turns the result into https://baz8080.github.io/lifts; and
@@ -178,42 +182,15 @@ merged with `sort -u`.
 | The raw line is written before the database opens, and a database failure is exit 7. Replay orders each file by `fetched_at_utc`, so a `sort -u` merge is safe. The NTP wait is left for now | `notes/collector-review.md` |
 | The access golden file pins the inputs it derives from, not just the outputs, so it guards code and nothing else. Corpus movement no longer fails it in either direction, a refreshed snapshot no longer fails it by name, and it runs without a `lifts-data` checkout instead of skipping. Reading `messages.text_raw` as if it were append-only reddened `main` three times in five days: the raw logs are append-only, the derived row is overwritten when Irish Rail rewords a live notice | `notes/station-access.md` § The golden file pins its inputs |
 | The overview and footer are held out of the first paint until `boot()` has drawn the overview, and the payload is inline in `index.html`: there is no `data.js`, and the 500 KB budget covers the one file | `notes/site.md` § The overview waits for the app, and the payload is inline (2026-10-02) |
-| Names say what a thing is, functions fit a screen, `ruff format` owns layout, and `scripts/style_check.py` refuses new one-letter names and issue-number comments on changed lines | `notes/code-style.md` |
+| The house style applies in full, plus this repo's additions | `.house/style/`, `docs/code-style.md` |
 
 Decisions go in `notes/`, dated, with the rejected alternatives and their
 numbers. Add a row here when one closes something off - this file carries
 pointers only, never the rationale, or it becomes the thing it exists to fix.
 
-## Comments
-
-**Comment sparingly.** Say **why**, not what - never a paraphrase of the line
-below, a heading for an obviously-named block, or an explanation of a standard
-flag. Do not restate a settled decision at each site that follows it: state it
-once, in `notes/` or the PR, and let the code stand.
-
-A comment earns its place only when it records something the reader cannot see:
-an external system's behaviour, a measurement, a dependency nothing else
-records, a reason the obvious approach was rejected, or a trap that would
-otherwise be refactored away. The data-shape traps above are what that looks
-like in code.
-
-One line where one will do. If the reasoning needs a paragraph it belongs in the
-commit message, the PR, or `notes/`, not above the line. No docstring on a test
-whose name already says what it asserts, and none on a function whose name and
-signature already say it.
-
 ## Punctuation
 
-**No em dashes.** Not in the site's prose, the code comments, `notes/`, commit
-messages, PR bodies, issue bodies or the replies in a session. The house dash
-is a spaced hyphen - like this one - and it is what every file here already
-uses. Write it out where a sentence reads better for it: "which is", "because",
-a colon, or two sentences.
-
-This was an unwritten rule until 2026-08-29, which is exactly why it kept being
-broken: the repo was clean and every violation arrived in a PR body or a chat
-reply, where nothing checked it. `scripts/no-em-dash.sh` checks the tracked
-files; the prose outside the repo is on whoever is writing it.
+`scripts/no-em-dash.sh` checks the tracked files (`docs/code-style.md` § Dashes).
 
 ## Before changing anything the site publishes
 

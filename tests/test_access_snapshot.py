@@ -65,16 +65,12 @@ class WritingASnapshot(unittest.TestCase):
         records = [{"slug": "carlow", "http_status": 200}, {"slug": "athy", "http_status": 200}]
         with tempfile.TemporaryDirectory() as tmp:
             first = fetch.write_snapshot(Path(tmp) / "a.jsonl", records, "2026-08-30T00:00:00Z")
-            second = fetch.write_snapshot(
-                Path(tmp) / "b.jsonl", list(reversed(records)), "2026-08-30T00:00:00Z"
-            )
+            second = fetch.write_snapshot(Path(tmp) / "b.jsonl", list(reversed(records)), "2026-08-30T00:00:00Z")
             self.assertEqual(first.read_text(), second.read_text())
 
     def test_keys_are_sorted_the_way_the_raw_log_sorts_them(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = fetch.write_snapshot(
-                Path(tmp) / "a.jsonl", [{"z": 1, "a": 2}], "2026-08-30T00:00:00Z"
-            )
+            path = fetch.write_snapshot(Path(tmp) / "a.jsonl", [{"z": 1, "a": 2}], "2026-08-30T00:00:00Z")
             line = path.read_text().splitlines()[0]
             self.assertLess(line.index('"a"'), line.index('"z"'))
 
@@ -170,9 +166,7 @@ class APartialFetchIsRefused(unittest.TestCase):
         # facts; snapshot.load skips empty bodies, so it would vanish silently.
         original, fetch._get = (
             fetch._get,
-            lambda url, timeout=60: (
-                (200, json.dumps(PAYLOAD)) if url == fetch.INDEX_URL else (200, "")
-            ),
+            lambda url, timeout=60: (200, json.dumps(PAYLOAD)) if url == fetch.INDEX_URL else (200, ""),
         )
         delay, backoff = fetch.DELAY_SECONDS, fetch.BACKOFF_SECONDS
         fetch.DELAY_SECONDS = fetch.BACKOFF_SECONDS = 0
@@ -205,9 +199,7 @@ class WithNoSnapshotAtAll(unittest.TestCase):
             directory.mkdir()
             for stamp in ("20260101", "20260830", "20260501"):
                 body = json.dumps(PAYLOAD)
-                (directory / f"irishrail-{stamp}.jsonl").write_text(
-                    json.dumps({"slug": "athy", "body": body}) + "\n"
-                )
+                (directory / f"irishrail-{stamp}.jsonl").write_text(json.dumps({"slug": "athy", "body": body}) + "\n")
             facts = snapshot.load(tmp)
             self.assertTrue(facts.path.name.endswith("20260830.jsonl"))
             self.assertIn("ATHY", facts.stations)
@@ -268,9 +260,7 @@ class APayloadThatCannotBeReadIsNotAFetchedStation(unittest.TestCase):
         original, fetch._get = (
             fetch._get,
             lambda url, timeout=60: (
-                (200, json.dumps(PAYLOAD))
-                if url == fetch.INDEX_URL
-                else (200, body_for(url.rsplit("/", 2)[-2]))
+                (200, json.dumps(PAYLOAD)) if url == fetch.INDEX_URL else (200, body_for(url.rsplit("/", 2)[-2]))
             ),
         )
         delay, backoff = fetch.DELAY_SECONDS, fetch.BACKOFF_SECONDS

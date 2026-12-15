@@ -93,9 +93,7 @@ class Validation(unittest.TestCase):
 
     def test_a_page_source_names_a_real_field(self):
         self.assertRejected(
-            variant(
-                source={"kind": "irishrail-page", "snapshot": "s", "field": "alert", "quote": "x"}
-            ),
+            variant(source={"kind": "irishrail-page", "snapshot": "s", "field": "alert", "quote": "x"}),
             "source.field",
         )
 
@@ -115,9 +113,7 @@ class Validation(unittest.TestCase):
         self.assertRejected(variant(code="ATHY"), "in a file for TOY")
 
     def test_a_platform_node_needs_its_label(self):
-        self.assertRejected(
-            variant(fact={"type": "node", "id": "p9", "kind": "platform"}), "platform label"
-        )
+        self.assertRejected(variant(fact={"type": "node", "id": "p9", "kind": "platform"}), "platform label")
 
     def test_ids_are_slugs(self):
         self.assertRejected(
@@ -127,9 +123,7 @@ class Validation(unittest.TestCase):
 
     def test_a_retract_names_what_it_retracts(self):
         self.assertRejected(variant(fact={"type": "retract", "id": "up"}), "retract.of")
-        self.assertEqual(
-            survey.validate(variant(fact={"type": "retract", "id": "up", "of": "edge"}), "TOY"), []
-        )
+        self.assertEqual(survey.validate(variant(fact={"type": "retract", "id": "up", "of": "edge"}), "TOY"), [])
 
     def test_a_note_needs_text(self):
         self.assertRejected(variant(fact={"type": "note"}), "note")

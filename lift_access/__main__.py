@@ -117,9 +117,7 @@ def report(args):
             print(f"\n  {code:6} {head}")
             print(f"    prose:   {(station.platform_access if station else '(no station)')[:150]}")
             if station and (kind == "escalator" or result.leg == model.ENTRANCE_LEG):
-                entry = " / ".join(
-                    line for line in station.ticket_office_access.split("\n") if line.strip()
-                )
+                entry = " / ".join(line for line in station.ticket_office_access.split("\n") if line.strip())
                 print(f"    entry:   {entry[:150]}")
                 print(f"    leg:     {result.leg or 'not named'}")
             print(f"    notice:  {model.plain(text)[:150]}")
@@ -184,8 +182,7 @@ def _write_document(path, document):
     print(f"wrote {path}")
     print(
         f"{len(document['stations'])} stations, {len(document['verdicts'])} notices "
-        f"({len(added)} newly pinned), {len(changes)} line(s) changed"
-        + (":" if changes or added else "")
+        f"({len(added)} newly pinned), {len(changes)} line(s) changed" + (":" if changes or added else "")
     )
     for line in changes:
         print(f"  {line}")
@@ -240,18 +237,14 @@ def write_questionnaire(args):
         return 1
     if len(codes) == 1 and not args.out:
         print(
-            questionnaire.render(
-                facts.station(codes[0]), by_code.get(codes[0], ()), snapshot_name=facts.path.name
-            ),
+            questionnaire.render(facts.station(codes[0]), by_code.get(codes[0], ()), snapshot_name=facts.path.name),
             end="",
         )
         return 0
     out_dir = Path(args.out or "out/questionnaire")
     out_dir.mkdir(parents=True, exist_ok=True)
     for code in codes:
-        text = questionnaire.render(
-            facts.station(code), by_code.get(code, ()), snapshot_name=facts.path.name
-        )
+        text = questionnaire.render(facts.station(code), by_code.get(code, ()), snapshot_name=facts.path.name)
         (out_dir / f"{code}.md").write_text(text, encoding="utf-8")
     print(f"wrote {len(codes)} questionnaire(s) to {out_dir}")
     return 0
@@ -368,9 +361,7 @@ def write_gtfs(args):
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="lift_access", description="Station accessibility facts for the lift site."
-    )
+    parser = argparse.ArgumentParser(prog="lift_access", description="Station accessibility facts for the lift site.")
     parser.add_argument(
         "--data-dir",
         default=DEFAULT_DATA_DIR,
@@ -382,25 +373,18 @@ def main(argv=None) -> int:
     fetch_cmd.set_defaults(run=refresh)
 
     report_cmd = sub.add_parser("report", help="print what the current snapshot says")
-    report_cmd.add_argument(
-        "--all", action="store_true", help="also print every station that claims a lift"
-    )
+    report_cmd.add_argument("--all", action="store_true", help="also print every station that claims a lift")
     report_cmd.set_defaults(run=report)
 
-    golden_cmd = sub.add_parser(
-        "golden", help="regenerate tests/fixtures/access-golden.json and print what moved"
-    )
+    golden_cmd = sub.add_parser("golden", help="regenerate tests/fixtures/access-golden.json and print what moved")
     golden_cmd.set_defaults(run=write_golden)
 
     q_cmd = sub.add_parser("questionnaire", help="write the step-free access form for a station")
-    q_cmd.add_argument(
-        "codes", nargs="*", help="station codes; none means every station with a notice on record"
-    )
+    q_cmd.add_argument("codes", nargs="*", help="station codes; none means every station with a notice on record")
     q_cmd.add_argument("--all", action="store_true", help="every station in the snapshot")
     q_cmd.add_argument(
         "--out",
-        help="directory to write into (default out/questionnaire; "
-        "one code with no --out prints to stdout)",
+        help="directory to write into (default out/questionnaire; one code with no --out prints to stdout)",
     )
     q_cmd.set_defaults(run=write_questionnaire)
 
@@ -417,9 +401,7 @@ def main(argv=None) -> int:
     validate_cmd.add_argument("codes", nargs="*")
     validate_cmd.set_defaults(run=validate)
 
-    graph_cmd = sub.add_parser(
-        "graph-report", help="what the graph says beside what the prose says"
-    )
+    graph_cmd = sub.add_parser("graph-report", help="what the graph says beside what the prose says")
     graph_cmd.add_argument("codes", nargs="*")
     graph_cmd.set_defaults(run=graph_report)
 

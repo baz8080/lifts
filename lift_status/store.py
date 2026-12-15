@@ -374,8 +374,7 @@ class Store:
                 else:
                     self._ensure_listing(existing)
                     self.conn.execute(
-                        "UPDATE listings SET last_seen_at_utc = ? "
-                        "WHERE message_id = ? AND closed_at_utc IS NULL",
+                        "UPDATE listings SET last_seen_at_utc = ? WHERE message_id = ? AND closed_at_utc IS NULL",
                         (observed_at, existing["id"]),
                     )
 
@@ -386,8 +385,7 @@ class Store:
             # A typo in the env file must not stop collection dead here, after
             # the raw append and before any alert path.
             print(
-                f"warning: LIFT_STATUS_GRACE_MISSES={raw_grace!r} is not a number; "
-                f"using {DEFAULT_GRACE_MISSES}",
+                f"warning: LIFT_STATUS_GRACE_MISSES={raw_grace!r} is not a number; using {DEFAULT_GRACE_MISSES}",
                 file=sys.stderr,
             )
             grace = DEFAULT_GRACE_MISSES
@@ -409,15 +407,13 @@ class Store:
                 )
                 self._ensure_listing(row)
                 self.conn.execute(
-                    "UPDATE listings SET closed_at_utc = ? "
-                    "WHERE message_id = ? AND closed_at_utc IS NULL",
+                    "UPDATE listings SET closed_at_utc = ? WHERE message_id = ? AND closed_at_utc IS NULL",
                     (missing_since, row["id"]),
                 )
                 closed_count += 1
             else:
                 self.conn.execute(
-                    "UPDATE messages SET consecutive_misses = ?, missing_since_at_utc = ? "
-                    "WHERE id = ?",
+                    "UPDATE messages SET consecutive_misses = ?, missing_since_at_utc = ? WHERE id = ?",
                     (misses, missing_since, row["id"]),
                 )
 
@@ -446,8 +442,7 @@ class Store:
             "SELECT outcome, COUNT(*) FROM runs GROUP BY outcome ORDER BY outcome"
         ).fetchall()
         recent_runs = self.conn.execute(
-            "SELECT started_at_utc, outcome, item_count, schema_drift_count "
-            "FROM runs ORDER BY id DESC LIMIT 10"
+            "SELECT started_at_utc, outcome, item_count, schema_drift_count FROM runs ORDER BY id DESC LIMIT 10"
         ).fetchall()
         db_path = self.data_dir / DB_FILENAME
         return {

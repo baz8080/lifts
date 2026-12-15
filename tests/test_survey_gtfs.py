@@ -128,9 +128,7 @@ class Export(unittest.TestCase):
         self.assertEqual(gtfs.level_rows(plain), [])
 
     def test_the_files_read_back(self):
-        facts = snapshot.Facts(
-            {"TOY": station("ATHY")._replace(code="TOY", latitude="53.0", longitude="-7.0")}
-        )
+        facts = snapshot.Facts({"TOY": station("ATHY")._replace(code="TOY", latitude="53.0", longitude="-7.0")})
         with tempfile.TemporaryDirectory() as tmp:
             written = gtfs.export([self.g], facts, tmp)
             self.assertEqual([p.name for p in written], ["stops.txt", "pathways.txt", "levels.txt"])

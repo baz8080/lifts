@@ -77,9 +77,7 @@ class _Seeder:
 
     def machine(self, ident, kind, field, quote):
         if ident not in self.equipment:
-            self.equipment[ident] = self.line(
-                {"type": "equipment", "id": ident, "kind": kind}, field, quote
-            )
+            self.equipment[ident] = self.line({"type": "equipment", "id": ident, "kind": kind}, field, quote)
 
     def edge(self, ident, mode, start, end, field, quote, confidence="low", reviewed=None, **extra):
         if ident in self.edges:
@@ -96,14 +94,10 @@ class _Seeder:
         lift = model.lift_sentence(entry)
         level = model.entrance_step_free(self.station)
         first = model._sentences(entry)
-        self.node(
-            ENTRANCE, "entrance", field, first[0] if first else "", name="the station entrance"
-        )
+        self.node(ENTRANCE, "entrance", field, first[0] if first else "", name="the station entrance")
         if lift:
             self.machine("lift-entrance", "lift", field, lift)
-            self.edge(
-                "lift-entrance", "lift", ENTRANCE, CONCOURSE, field, lift, equipment="lift-entrance"
-            )
+            self.edge("lift-entrance", "lift", ENTRANCE, CONCOURSE, field, lift, equipment="lift-entrance")
             if STAIRS.search(lift):
                 self.edge("stairs-entrance", _stairs_mode(lift), ENTRANCE, CONCOURSE, field, lift)
             if model.ESCALATOR.search(lift):
@@ -299,9 +293,7 @@ class _Seeder:
             ordered.append(self.nodes[SECOND_ENTRANCE])
         ordered.append(self.nodes[CONCOURSE])
         ordered.extend(
-            line
-            for ident, line in sorted(self.nodes.items())
-            if ident not in (ENTRANCE, SECOND_ENTRANCE, CONCOURSE)
+            line for ident, line in sorted(self.nodes.items()) if ident not in (ENTRANCE, SECOND_ENTRANCE, CONCOURSE)
         )
         ordered.extend(line for _, line in sorted(self.equipment.items()))
         ordered.extend(line for _, line in sorted(self.edges.items()))

@@ -22,10 +22,8 @@ PAGE_DISCREPANCIES = {
     "RLUSK": 'Irish Rail\'s page says "Level access to platform 1" and "Lift and footbridge '
     'to platform 1", platform 1 twice, and a notice named platform 2. Which '
     "platform does the lift serve?",
-    "PTLSE": "Irish Rail's page puts the lift at platform 1 and a notice said platform 2. "
-    "Which is right?",
-    "CRLOW": "Irish Rail's page puts the lift at platform 2 and a notice said platform 1. "
-    "Which is right?",
+    "PTLSE": "Irish Rail's page puts the lift at platform 1 and a notice said platform 2. Which is right?",
+    "CRLOW": "Irish Rail's page puts the lift at platform 2 and a notice said platform 1. Which is right?",
     "CNLLY": "Irish Rail's page never mentions an escalator on the way to the platforms, "
     "yet the station has had escalator notices. Where are the escalators, and "
     "what is beside each?",
@@ -112,8 +110,7 @@ def render(station, notices=(), lines=None, snapshot_name=None):
     serves = station.lift_platforms
     if model.ALL_PLATFORMS in serves:
         out.append(
-            "- The page claims a lift without naming a platform, so the site reads "
-            "it as serving every platform.\n"
+            "- The page claims a lift without naming a platform, so the site reads it as serving every platform.\n"
         )
     elif serves:
         out.append(f"- A lift on the way to platform {model._join(sorted(serves))}.\n")

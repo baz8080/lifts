@@ -315,9 +315,7 @@ def _sentences(prose):
     the reviewed quote cannot disagree about where a sentence ends.
     """
     return [
-        sentence.strip().rstrip(".")
-        for sentence in SENTENCE.split(strip_boilerplate(prose or ""))
-        if sentence.strip()
+        sentence.strip().rstrip(".") for sentence in SENTENCE.split(strip_boilerplate(prose or "")) if sentence.strip()
     ]
 
 
@@ -397,11 +395,7 @@ def entrance_lift_sentence(station):
     if quoted:
         return quoted
     for sentence in _sentences(station.platform_access):
-        if (
-            LIFT.search(sentence)
-            and not DENIES_LIFT.search(sentence)
-            and leg_named(sentence) == ENTRANCE_LEG
-        ):
+        if LIFT.search(sentence) and not DENIES_LIFT.search(sentence) and leg_named(sentence) == ENTRANCE_LEG:
             return sentence
     return None
 
@@ -459,9 +453,7 @@ def _still_note(station, serves, platforms):
     labels = [p for p, _ in still]
     named = _join(labels)
     subject = (
-        f"Platform {named} needed no lift, so it"
-        if len(labels) == 1
-        else f"Platforms {named} needed no lift, so they"
+        f"Platform {named} needed no lift, so it" if len(labels) == 1 else f"Platforms {named} needed no lift, so they"
     )
     return f" {subject} kept step-free access: {_quoted(s for _, s in still)}."
 
@@ -599,9 +591,7 @@ def _escalator_verdict(station, named, leg, lift_listed_too):
             )
         # Both fields: Connolly's escalator is named only in ticketOfficeAccess,
         # and Connolly is one of the three stations that has escalator notices.
-        if not ESCALATOR.search(
-            f"{station.platform_access or ''}\n{station.ticket_office_access or ''}"
-        ):
+        if not ESCALATOR.search(f"{station.platform_access or ''}\n{station.ticket_office_access or ''}"):
             parts.append(f"Irish Rail's page for {station.name} does not mention an escalator.")
     return Verdict("escalator", named, " ".join(parts))
 
@@ -749,8 +739,7 @@ def _platform_lift_verdict(station, named):
         )
 
     unlisted_note = (
-        f" The notice also names platform {', '.join(unlisted)}, which the page "
-        "does not list a lift at."
+        f" The notice also names platform {', '.join(unlisted)}, which the page does not list a lift at."
         if unlisted
         else ""
     )

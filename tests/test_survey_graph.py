@@ -77,9 +77,7 @@ class Replay(unittest.TestCase):
         self.assertIn("ghost", problems[0])
 
     def test_a_dangling_endpoint_is_reported(self):
-        _, problems = build(
-            [line({"type": "edge", "id": "x", "mode": "walkway", "from": "hall", "to": "nowhere"})]
-        )
+        _, problems = build([line({"type": "edge", "id": "x", "mode": "walkway", "from": "hall", "to": "nowhere"})])
         self.assertTrue(any("nowhere" in p for p in problems))
 
     def test_an_edge_of_the_wrong_kind_for_its_equipment_is_reported(self):
@@ -128,9 +126,7 @@ class Replay(unittest.TestCase):
             {"kind": "irishrail-page", "snapshot": "s", "field": "ticketOfficeAccess", "quote": ""},
         )
         station_graph, problems = build([empty], station("ATHY"))  # its way in is "Level from ..."
-        self.assertEqual(
-            station_graph.edges["way-in"].mode, "walkway"
-        )  # the fixture's line survived
+        self.assertEqual(station_graph.edges["way-in"].mode, "walkway")  # the fixture's line survived
         self.assertTrue(any("way-in" in p for p in problems))
 
 
@@ -148,9 +144,7 @@ class Reachability(unittest.TestCase):
         self.assertEqual(graph.step_free_platforms(self.g)["3"], ("way-in", "lift-to-p3"))
 
     def test_the_route_with_the_fewest_lifts_is_the_one_described(self):
-        station_graph, _ = build(
-            [line({"type": "edge", "id": "ramp-p3", "mode": "ramp", "from": "hall", "to": "p3"})]
-        )
+        station_graph, _ = build([line({"type": "edge", "id": "ramp-p3", "mode": "ramp", "from": "hall", "to": "p3"})])
         self.assertEqual(graph.step_free_platforms(station_graph)["3"], ("way-in", "ramp-p3"))
 
     def test_a_gate_a_wheelchair_does_not_fit_is_not_step_free(self):
@@ -169,8 +163,7 @@ class Reachability(unittest.TestCase):
         text = graph.describe_route(self.g, ("way-in", "up", "down"))
         self.assertEqual(
             text,
-            "a level walk to the booking hall, then a lift to the footbridge, "
-            "then a lift to platform 2",
+            "a level walk to the booking hall, then a lift to the footbridge, then a lift to platform 2",
         )
 
 
@@ -179,19 +172,13 @@ class Joining(unittest.TestCase):
         self.g, _ = build()
 
     def test_by_platform(self):
-        self.assertEqual(
-            graph.join_notice(self.g, "lift", "The lift at platform 2 is out."), (("lift-b",), ())
-        )
+        self.assertEqual(graph.join_notice(self.g, "lift", "The lift at platform 2 is out."), (("lift-b",), ()))
 
     def test_by_alias(self):
-        self.assertEqual(
-            graph.join_notice(self.g, "lift", "The big lift is out of order."), (("lift-a",), ())
-        )
+        self.assertEqual(graph.join_notice(self.g, "lift", "The big lift is out of order."), (("lift-a",), ()))
 
     def test_a_named_platform_no_lift_touches_is_unmatched(self):
-        self.assertEqual(
-            graph.join_notice(self.g, "lift", "The lift at platform 1 is out."), ((), ("1",))
-        )
+        self.assertEqual(graph.join_notice(self.g, "lift", "The lift at platform 1 is out."), ((), ("1",)))
 
     def test_an_unlocated_notice_is_every_lift(self):
         joined, _ = graph.join_notice(self.g, "lift", "The lift is out of service.")
@@ -213,9 +200,7 @@ class Joining(unittest.TestCase):
                 ),
             ]
         )
-        joined, _ = graph.join_notice(
-            station_graph, "lift", "The lift at the main concourse is out."
-        )
+        joined, _ = graph.join_notice(station_graph, "lift", "The lift at the main concourse is out.")
         self.assertEqual(joined, ("lift-door",))
 
 
@@ -228,14 +213,10 @@ class Verdicts(unittest.TestCase):
 
     def test_a_lift_on_the_only_route_loses_the_platform(self):
         station_graph, _ = build()
-        result = self.check(
-            graph.verdict(station_graph, "lift", "The lift at platform 2 is out of order.")
-        )
+        result = self.check(graph.verdict(station_graph, "lift", "The lift at platform 2 is out of order."))
         self.assertEqual(result.state, "lost")
         self.assertEqual(result.platforms, ("2",))
-        self.assertIn(
-            "Platform 2 is reached by the lift between the footbridge and platform 2", result.detail
-        )
+        self.assertIn("Platform 2 is reached by the lift between the footbridge and platform 2", result.detail)
         self.assertIn("Platforms 1 and 3 never needed this lift.", result.detail)
         self.assertEqual(result.leg, "platform")
 
@@ -268,16 +249,12 @@ class Verdicts(unittest.TestCase):
                         "to": "yard",
                     }
                 ),
-                line(
-                    {"type": "edge", "id": "yard-p3", "mode": "walkway", "from": "yard", "to": "p3"}
-                ),
+                line({"type": "edge", "id": "yard-p3", "mode": "walkway", "from": "yard", "to": "p3"}),
             ]
         )
         result = self.check(graph.verdict(station_graph, "lift", "The lift at platform 3 is out."))
         self.assertEqual(result.state, "alternative")
-        self.assertIn(
-            "then a level walk to the yard, then a level walk to platform 3", result.detail
-        )
+        self.assertIn("then a level walk to the yard, then a level walk to platform 3", result.detail)
         self.assertNotIn("ramp", result.detail)
 
     def test_a_confirmed_route_round_the_lift_is_an_alternative(self):
@@ -299,8 +276,7 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(result.state, "alternative")
         self.assertEqual(result.platforms, ("3",))
         self.assertIn(
-            "Platform 3 kept a step-free way: a level walk to the booking hall, "
-            "then a ramp to platform 3.",
+            "Platform 3 kept a step-free way: a level walk to the booking hall, then a ramp to platform 3.",
             result.detail,
         )
 
@@ -314,14 +290,10 @@ class Verdicts(unittest.TestCase):
 
     def test_an_escalator_names_the_lift_beside_it(self):
         station_graph, _ = build()
-        result = self.check(
-            graph.verdict(station_graph, "escalator", "The escalator is out of order.")
-        )
+        result = self.check(graph.verdict(station_graph, "escalator", "The escalator is out of order."))
         self.assertEqual(result.state, "escalator")
         self.assertIn("did lose a way up", result.detail)
-        self.assertIn(
-            "records a lift between the booking hall and the footbridge as well", result.detail
-        )
+        self.assertIn("records a lift between the booking hall and the footbridge as well", result.detail)
 
     def test_an_escalator_with_nothing_beside_it_says_so(self):
         station_graph, _ = build(
@@ -378,9 +350,7 @@ class Verdicts(unittest.TestCase):
             ]
         )
         result = graph.verdict(station_graph, "lift", "The lift at platform 2 is out.")
-        self.assertIn(
-            "Platform 4 has no step-free route on the survey, which is incomplete.", result.detail
-        )
+        self.assertIn("Platform 4 has no step-free route on the survey, which is incomplete.", result.detail)
 
     def test_the_unmatched_platform_is_named(self):
         station_graph, _ = build()
@@ -396,9 +366,7 @@ class Contradictions(unittest.TestCase):
 
     def test_equipment_with_no_edge(self):
         station_graph, _ = build([line({"type": "equipment", "id": "lift-z", "kind": "lift"})])
-        self.assertIn(
-            "lift lift-z is recorded but no edge belongs to it", graph.contradictions(station_graph)
-        )
+        self.assertIn("lift lift-z is recorded but no edge belongs to it", graph.contradictions(station_graph))
 
     def test_a_lift_from_the_street_to_a_platform_is_a_real_shape(self):
         # Longford's platform 2 is reached by a lift from the road bridge.

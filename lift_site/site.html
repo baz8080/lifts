@@ -469,7 +469,7 @@ function route() {
   // and route() is the last thing boot() does - an unguarded throw here leaves
   // the reader looking at "Loading…" with no way back but editing the URL.
   try { curStation = m ? decodeURIComponent(m[1]) : null; }
-  catch (e) { curStation = null; }
+  catch { curStation = null; }
   if (curStation && !D.stations[curStation]) curStation = null;
   if (curStation) loadStation(curStation, render);
   render();
