@@ -26,5 +26,4 @@ package = false
 default-groups = ["dev", "site"]
 
 [tool.ruff]
-# The target version is still requires-python above, the Raspberry Pi floor.
 extend = ".house/ruff.toml"

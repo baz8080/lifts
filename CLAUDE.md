@@ -182,7 +182,7 @@ merged with `sort -u`.
 | The raw line is written before the database opens, and a database failure is exit 7. Replay orders each file by `fetched_at_utc`, so a `sort -u` merge is safe. The NTP wait is left for now | `notes/collector-review.md` |
 | The access golden file pins the inputs it derives from, not just the outputs, so it guards code and nothing else. Corpus movement no longer fails it in either direction, a refreshed snapshot no longer fails it by name, and it runs without a `lifts-data` checkout instead of skipping. Reading `messages.text_raw` as if it were append-only reddened `main` three times in five days: the raw logs are append-only, the derived row is overwritten when Irish Rail rewords a live notice | `notes/station-access.md` § The golden file pins its inputs |
 | The overview and footer are held out of the first paint until `boot()` has drawn the overview, and the payload is inline in `index.html`: there is no `data.js`, and the 500 KB budget covers the one file | `notes/site.md` § The overview waits for the app, and the payload is inline (2026-10-02) |
-| The house style applies in full; this repo's additions are in `docs/code-style.md` | `.house/style/`, `docs/code-style.md` |
+| The house style applies in full, plus this repo's additions | `.house/style/`, `docs/code-style.md` |
 
 Decisions go in `notes/`, dated, with the rejected alternatives and their
 numbers. Add a row here when one closes something off - this file carries
@@ -190,7 +190,7 @@ pointers only, never the rationale, or it becomes the thing it exists to fix.
 
 ## Punctuation
 
-`scripts/no-em-dash.sh` holds the tracked files to `.house/style/writing.md`.
+`scripts/no-em-dash.sh` checks the tracked files (`docs/code-style.md` § Dashes).
 
 ## Before changing anything the site publishes
 

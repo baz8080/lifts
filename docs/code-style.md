@@ -14,10 +14,9 @@ Before writing one of these again, use the one that exists:
 
 ## CSS
 
-The scale and colours are statusui's (`CLAUDE.md` § The UI is shared).
-`lift_site/site.css` reads `--critical`, `--maint`, `--warning`, `--good`,
-`--cell-empty` and `--muted` from it, and defines its own `--row-cols` and
-`--stats-cols` (grid columns) and `--kind-icon` (the bar glyphs).
+The scale and colour variables are statusui's (`CLAUDE.md` § The UI is shared).
+`lift_site/site.css` defines only `--row-cols` and `--stats-cols` (grid columns)
+and `--kind-icon` (the bar glyphs).
 
 ## The style check's blind spots
 
@@ -33,9 +32,8 @@ without a date. What it cannot see:
 ## Dashes
 
 `scripts/no-em-dash.sh` is stricter than `.house/style/writing.md` §
-Punctuation: it refuses an en dash in a numeric range too, because a byte grep
-cannot tell a range from prose. A range here is written with a hyphen
-(`2019-2024`).
+Punctuation: it refuses an en dash in a numeric range too, and stays a plain
+byte grep. A range here is written with a hyphen (`2019-2024`).
 
 ## Proving a sweep safe
 

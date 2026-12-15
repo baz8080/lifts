@@ -203,7 +203,7 @@ def main(argv=None):
     for finding in findings:
         print(finding)
     if findings:
-        print("see .house/style/general.md and docs/code-style.md", file=sys.stderr)
+        print("see docs/code-style.md", file=sys.stderr)
         return 1
     return 0
 
