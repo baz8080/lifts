@@ -26,10 +26,7 @@ package = false
 default-groups = ["dev", "site"]
 
 [tool.ruff]
-line-length = 100
-
-[tool.ruff.lint]
-# Pycodestyle errors, pyflakes, import order, bugbear, and comprehension and
-# pyupgrade rules. ruff takes its target version from requires-python above, so
-# the pyupgrade rules cannot suggest syntax the Raspberry Pi floor will not run.
-select = ["E", "F", "I", "B", "C4", "UP"]
+# The line length and rules come from the house config. Its target version is
+# inferred from requires-python above, the Raspberry Pi floor, so the pyupgrade
+# rules cannot suggest syntax the Pi will not run.
+extend = ".house/ruff.toml"
