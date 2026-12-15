@@ -34,9 +34,7 @@ DB_PATH = Path(DATA_DIR) / DB_FILENAME if DATA_DIR else None
 # and the site is built to work without it. So these skip the way the rest of
 # this file skips, rather than failing a checkout that has not got it yet.
 SNAPSHOT_PATH = (
-    fetch.latest_snapshot(Path(DATA_DIR) / snapshot.SNAPSHOT_DIR, snapshot.STATIONS_PREFIX)
-    if DATA_DIR
-    else None
+    fetch.latest_snapshot(Path(DATA_DIR) / snapshot.SNAPSHOT_DIR, snapshot.STATIONS_PREFIX) if DATA_DIR else None
 )
 
 
@@ -59,9 +57,7 @@ class TestRealCorpus(unittest.TestCase):
         cls._tmp.cleanup()
 
     def test_the_horizon_is_the_last_run_that_reached_the_feed(self):
-        row = self.conn.execute(
-            "SELECT MAX(started_at_utc) AS t FROM runs WHERE outcome = 'ok'"
-        ).fetchone()
+        row = self.conn.execute("SELECT MAX(started_at_utc) AS t FROM runs WHERE outcome = 'ok'").fetchone()
         self.assertEqual(self.until, model.parse_utc(row["t"]))
         self.assertLessEqual(model.COLLECTION_START, self.until)
 
@@ -118,11 +114,7 @@ class TestRealCorpus(unittest.TestCase):
         # failing. A hit here is a notice to read, not a test to loosen: either
         # widen model.KIND_PATTERNS or add the head to the ignore list below.
         ignored = set()
-        missed = [
-            (head, text)
-            for head, text in model.unclassified_mentions(DB_PATH)
-            if head not in ignored
-        ]
+        missed = [(head, text) for head, text in model.unclassified_mentions(DB_PATH) if head not in ignored]
         self.assertEqual(missed, [])
 
     def test_the_feeds_and_the_csv_carry_what_the_site_carries(self):
@@ -178,8 +170,7 @@ class TestAccessVerdictsOnTheRealCorpus(unittest.TestCase):
                 self.assertIn(
                     (outage.code, platform),
                     access_model.STEP_FREE_ALTERNATIVES,
-                    f"{outage.code} platform {platform} claimed an alternative "
-                    "that nobody reviewed",
+                    f"{outage.code} platform {platform} claimed an alternative that nobody reviewed",
                 )
 
     def test_every_reviewed_alternative_still_matches_the_live_page(self):
@@ -202,9 +193,7 @@ class TestAccessVerdictsOnTheRealCorpus(unittest.TestCase):
         for outage in self.outages:
             if outage.kind != "escalator":
                 continue
-            self.assertEqual(
-                self.facts.verdict(outage.code, outage.kind, outage.text).state, "escalator"
-            )
+            self.assertEqual(self.facts.verdict(outage.code, outage.kind, outage.text).state, "escalator")
 
     def test_an_escalator_notice_only_lands_where_the_page_claims_a_lift(self):
         # An escalator that is the only powered way up is the one escalator
@@ -247,9 +236,7 @@ class TestAccessVerdictsOnTheRealCorpus(unittest.TestCase):
                 self.assertIn(sentence, station.platform_access, outage.head)
                 self.assertNotIn(platform, result.platforms, outage.head)
                 self.assertNotIn(platform, station.lift_platforms, outage.head)
-                self.assertNotIn(
-                    platform, access_model.affected_platforms(outage.text), outage.head
-                )
+                self.assertNotIn(platform, access_model.affected_platforms(outage.text), outage.head)
 
     def test_only_a_lost_verdict_says_a_platform_kept_access(self):
         for outage in self.outages:
@@ -386,18 +373,12 @@ class TestTheSurveyOnTheRealCorpus(unittest.TestCase):
                 if outage.source.get("kind") != "irishrail-page":
                     continue
                 field = outage.source["field"]
-                prose = (
-                    station.platform_access
-                    if field == "platformAccess"
-                    else station.ticket_office_access
-                )
+                prose = station.platform_access if field == "platformAccess" else station.ticket_office_access
                 quote = " ".join(outage.source["quote"].split())
                 if quote:
                     self.assertIn(quote, " ".join(prose.split()), f"{code} line {outage.line}")
                 else:
-                    self.assertEqual(
-                        access_model._sentences(prose), [], f"{code} line {outage.line}"
-                    )
+                    self.assertEqual(access_model._sentences(prose), [], f"{code} line {outage.line}")
 
     def test_a_seeded_station_reads_the_page_the_way_the_prose_does(self):
         for code, (station_graph, _) in self.graphs.items():
@@ -428,8 +409,7 @@ class TestTheSurveyOnTheRealCorpus(unittest.TestCase):
                 self.assertTrue(theirs.state == "alternative" or confirmed, (code, ours.detail))
             if ours.state == "lost" and theirs.state == "lost":
                 self.assertTrue(
-                    set(theirs.platforms) <= set(ours.platforms)
-                    or set(ours.platforms) <= set(theirs.platforms),
+                    set(theirs.platforms) <= set(ours.platforms) or set(ours.platforms) <= set(theirs.platforms),
                     (code, ours.detail),
                 )
 
@@ -446,8 +426,7 @@ class TestTheSurveyOnTheRealCorpus(unittest.TestCase):
             if code not in self.graphs:
                 continue
             quotes = {
-                " ".join(str(outage.source.get("quote", "")).split())
-                for outage in self.survey.observations[code]
+                " ".join(str(outage.source.get("quote", "")).split()) for outage in self.survey.observations[code]
             }
             detail = graph.verdict(self.graphs[code][0], kind, text).detail
             for quote in re.findall(r'"([^"]+)"', detail):
@@ -471,9 +450,7 @@ class TestTheSurveyOnTheRealCorpus(unittest.TestCase):
     def test_every_notice_at_a_logged_station_reaches_the_graph_file(self):
         keys = {(v["code"], v["kind"], v["text"]) for v in self._graph_document()["verdicts"]}
         logged = self._logged_codes()
-        self.assertEqual(
-            keys, {(code, kind, text) for code, kind, _, text in self.notices if code in logged}
-        )
+        self.assertEqual(keys, {(code, kind, text) for code, kind, _, text in self.notices if code in logged})
 
     def test_the_graph_golden_file_is_what_the_survey_says_today(self):
         stored = json.loads(golden.GRAPH_PATH.read_text(encoding="utf-8"))

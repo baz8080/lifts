@@ -51,9 +51,7 @@ def _report_sources(args, outages, data, facts):
     print(f"built {args.out} from {len(outages)} outages across {len(data['stations'])} stations")
     if data["network"]:
         network = data["network"]
-        print(
-            f"  station facts: {network['stations']} stations, {network['with_lift']} with a lift"
-        )
+        print(f"  station facts: {network['stations']} stations, {network['with_lift']} with a lift")
         if facts.dropped:
             print(
                 f"  WARNING: {facts.dropped} record(s) in {facts.path.name} read back as no "
@@ -61,9 +59,7 @@ def _report_sources(args, outages, data, facts):
                 file=sys.stderr,
             )
     else:
-        print(
-            "  no station snapshot; the site says nothing about what a station has", file=sys.stderr
-        )
+        print("  no station snapshot; the site says nothing about what a station has", file=sys.stderr)
 
 
 def _report_horizon(data, now, until):
@@ -73,8 +69,7 @@ def _report_horizon(data, now, until):
     print(f"  data covers up to {until:%Y-%m-%d %H:%M}Z ({lag.total_seconds() / 3600:.1f}h behind)")
     if data["stale"]:
         print(
-            "  WARNING: the collected data is stale; days past the horizon "
-            "are published as no-data",
+            "  WARNING: the collected data is stale; days past the horizon are published as no-data",
             file=sys.stderr,
         )
     current = data["current"]
@@ -122,8 +117,7 @@ def main(argv=None) -> int:
     db_path = Path(args.data_dir) / DB_FILENAME
     if not db_path.exists():
         print(
-            f"no database at {db_path}\n"
-            f"run: python -m lift_status --data-dir {args.data_dir} rebuild",
+            f"no database at {db_path}\nrun: python -m lift_status --data-dir {args.data_dir} rebuild",
             file=sys.stderr,
         )
         return 1

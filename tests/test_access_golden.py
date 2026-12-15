@@ -62,9 +62,7 @@ class TheDifferenceReporter(unittest.TestCase):
             }
         )
         self.assertEqual(golden.differences(self.stored, self.current), [])
-        self.assertEqual(
-            [v["code"] for v in golden.new_notices(self.stored, self.current)], ["ATHY"]
-        )
+        self.assertEqual([v["code"] for v in golden.new_notices(self.stored, self.current)], ["ATHY"])
 
     def test_a_notice_the_corpus_no_longer_carries_is_not_a_difference(self):
         # Irish Rail rewords a live banner in place and `messages.text_raw` is

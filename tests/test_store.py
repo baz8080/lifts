@@ -31,9 +31,7 @@ class StoreTestCase(QuietTestCase):
         return diff
 
     def _message(self, key):
-        row = self.store.conn.execute(
-            "SELECT * FROM messages WHERE identity_key = ?", (key,)
-        ).fetchone()
+        row = self.store.conn.execute("SELECT * FROM messages WHERE identity_key = ?", (key,)).fetchone()
         return dict(row) if row else None
 
     def _listings(self, key):

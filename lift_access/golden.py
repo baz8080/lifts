@@ -50,9 +50,7 @@ def notices(db_path):
 
     conn = sqlite3.connect(str(db_path))
     try:
-        rows = conn.execute(
-            "SELECT location_codes, head, text_raw FROM messages ORDER BY head"
-        ).fetchall()
+        rows = conn.execute("SELECT location_codes, head, text_raw FROM messages ORDER BY head").fetchall()
     finally:
         conn.close()
     out = []

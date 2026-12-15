@@ -302,9 +302,7 @@ def _overlaps(first, second):
     thing that puts it beside another notice is that both were up at that
     poll. A lift whose close is dated to that poll was not.
     """
-    return (first.first_seen < second.end and second.first_seen < first.end) or (
-        first.ongoing and second.ongoing
-    )
+    return (first.first_seen < second.end and second.first_seen < first.end) or (first.ongoing and second.ongoing)
 
 
 def lift_listed_too(outage, outages):
@@ -312,9 +310,7 @@ def lift_listed_too(outage, outages):
 
     Station-wide rather than per platform: coarser only withholds a claim.
     """
-    return outage.kind == "escalator" and any(
-        other.kind == "lift" and _overlaps(other, outage) for other in outages
-    )
+    return outage.kind == "escalator" and any(other.kind == "lift" and _overlaps(other, outage) for other in outages)
 
 
 def case_records(by_station, facts=None):
@@ -372,13 +368,9 @@ def summary_bits(first_seen, end, ongoing, start, listed_end, lead_days=None):
     `lead_days` comes from case_record, computed on the offset-aware instants.
     """
     bits = [
-        "listed when collection began"
-        if first_seen <= COLLECTION_START_SHORT
-        else f"first listed {_when(first_seen)}"
+        "listed when collection began" if first_seen <= COLLECTION_START_SHORT else f"first listed {_when(first_seen)}"
     ]
-    bits.append(
-        "still listed when we last checked" if ongoing else f"no longer listed {_when(end)}"
-    )
+    bits.append("still listed when we last checked" if ongoing else f"no longer listed {_when(end)}")
     if start:
         claim = f"Irish Rail's notice dates it from {_when(start)}"
         if lead_days:
@@ -406,11 +398,7 @@ def correction_url(name, code, page_slug):
     Clondalkin's and Hazelhatch's reports at pages that do not exist, and gave
     the app and the static page two different titles for the same station.
     """
-    body = (
-        f"Station: {name} ({code})\n"
-        f"{BASE_URL}/s/{page_slug}.html\n\n"
-        "What this gets wrong, and how you know:\n"
-    )
+    body = f"Station: {name} ({code})\n{BASE_URL}/s/{page_slug}.html\n\nWhat this gets wrong, and how you know:\n"
     query = urllib.parse.urlencode({"title": f"Station access: {name}", "body": body})
     return f"{ISSUES_URL}?{query}"
 
@@ -445,8 +433,7 @@ def _access_html(code, data, facts):
         return ""
     note = _step_free_note(code, facts)
     earned = (
-        f'<p class="sf"><b>{html.escape(STEP_FREE_CHIP)}.</b> '
-        f'Reviewed against this line: "{html.escape(note)}".</p>'
+        f'<p class="sf"><b>{html.escape(STEP_FREE_CHIP)}.</b> Reviewed against this line: "{html.escape(note)}".</p>'
         if note
         else ""
     )
@@ -539,18 +526,14 @@ def _day_labels(kind):
 
 def _day_cells(cells, year_month, partial, kind="lift"):
     # nothing to qualify on a day with no data or no colour yet
-    return statusui.day_cells(
-        cells, year_month, partial, _day_labels(kind), qualify=lambda cell: cell not in "89"
-    )
+    return statusui.day_cells(cells, year_month, partial, _day_labels(kind), qualify=lambda cell: cell not in "89")
 
 
 STEP_FREE_CHIP = "Step-free route"
 
 # Deliberately narrow. "Accessible station" would be a far bigger claim than the
 # reviewed list makes, and the international access symbol would read as one.
-STEP_FREE_TITLE = (
-    "Irish Rail's page names a step-free way to a platform here that does not use the lift"
-)
+STEP_FREE_TITLE = "Irish Rail's page names a step-free way to a platform here that does not use the lift"
 
 
 def _step_free_note(code, facts):
@@ -638,10 +621,7 @@ def _bars(cells, esc_cells, year_month, partial, tall=False):
         f"{_day_cells(esc_cells, year_month, partial, 'escalator')}</div>"
     )
     # The pair splits one bar's height between them rather than doubling it.
-    return (
-        f'<div class="{wrap} pair">{_kind_cell("lift", tall)}{lift}'
-        f"{_kind_cell('escalator', tall)}{esc}</div>"
-    )
+    return f'<div class="{wrap} pair">{_kind_cell("lift", tall)}{lift}{_kind_cell("escalator", tall)}{esc}</div>'
 
 
 # What each day-cell colour means. The swatches take their colours from the
@@ -659,8 +639,7 @@ LEGEND_ITEMS = (
 LEGEND_SPANS = "".join(f'<span><i class="{cls}"></i>{label}</span>' for cls, label in LEGEND_ITEMS)
 
 KIND_SPANS = "".join(
-    f'<span><i class="kind kind-{kind}" aria-hidden="true"></i>{kind}</span>'
-    for kind in ("lift", "escalator")
+    f'<span><i class="kind kind-{kind}" aria-hidden="true"></i>{kind}</span>' for kind in ("lift", "escalator")
 )
 
 
@@ -668,9 +647,7 @@ def _keys(name, spans):
     return f'<span class="keys" role="group" aria-label="{name}">{spans}</span>'
 
 
-LEGEND_HTML = _keys("Which kind each bar carries", KIND_SPANS) + _keys(
-    "What a day's colour means", LEGEND_SPANS
-)
+LEGEND_HTML = _keys("Which kind each bar carries", KIND_SPANS) + _keys("What a day's colour means", LEGEND_SPANS)
 
 # The grade key, keyed by the letter rather than by a colour swatch. A reader
 # identifies a grade by the letter in the chip - the colour behind it is
@@ -701,10 +678,7 @@ def _legend_html():
 
 
 def _station_links(codes, data):
-    return " ".join(
-        f'<a href="{data["slugs"][code]}.html">{html.escape(data["stations"][code])}</a>'
-        for code in codes
-    )
+    return " ".join(f'<a href="{data["slugs"][code]}.html">{html.escape(data["stations"][code])}</a>' for code in codes)
 
 
 def _month_grade(month_stats, blank_cells):
@@ -762,9 +736,7 @@ def _month_jumps(sections):
     cards = [s[1] for s in sections if s[0] == "card"]
     if len(cards) < 2:
         return ""
-    links = "".join(
-        f'<a href="#ym-{year_month}">{month_label(year_month)}</a>' for year_month in cards
-    )
+    links = "".join(f'<a href="#ym-{year_month}">{month_label(year_month)}</a>' for year_month in cards)
     return f'<div class="months jumps">{links}</div>'
 
 
@@ -945,9 +917,7 @@ def atom_feed(title, page_url, feed_url, outages, until, slugs, records, limit=N
     )
     ET.SubElement(feed, f"{{{atom_namespace}}}id").text = feed_url
     ET.SubElement(feed, f"{{{atom_namespace}}}link", rel="self", href=feed_url)
-    ET.SubElement(
-        feed, f"{{{atom_namespace}}}link", rel="alternate", type="text/html", href=page_url
-    )
+    ET.SubElement(feed, f"{{{atom_namespace}}}link", rel="alternate", type="text/html", href=page_url)
     ET.SubElement(feed, f"{{{atom_namespace}}}updated").text = _rfc3339(until)
     author = ET.SubElement(feed, f"{{{atom_namespace}}}author")
     ET.SubElement(author, f"{{{atom_namespace}}}name").text = f"{FEED_TITLE} (unofficial)"
@@ -960,17 +930,13 @@ def atom_feed(title, page_url, feed_url, outages, until, slugs, records, limit=N
         heading = outage.head if outage.ongoing else f"{outage.head} (no longer listed)"
         ET.SubElement(entry, f"{{{atom_namespace}}}title").text = heading
         ET.SubElement(entry, f"{{{atom_namespace}}}id").text = ids[outage.id]
-        ET.SubElement(
-            entry, f"{{{atom_namespace}}}link", rel="alternate", type="text/html", href=url
-        )
+        ET.SubElement(entry, f"{{{atom_namespace}}}link", rel="alternate", type="text/html", href=url)
         ET.SubElement(entry, f"{{{atom_namespace}}}published").text = _rfc3339(outage.first_seen)
         ET.SubElement(entry, f"{{{atom_namespace}}}updated").text = _rfc3339(_entry_updated(outage))
         ET.SubElement(entry, f"{{{atom_namespace}}}category", term=outage.kind)
         if outage.planned:
             ET.SubElement(entry, f"{{{atom_namespace}}}category", term="planned-works")
-        ET.SubElement(entry, f"{{{atom_namespace}}}summary").text = _entry_summary(
-            records[outage.id]
-        )
+        ET.SubElement(entry, f"{{{atom_namespace}}}summary").text = _entry_summary(records[outage.id])
     return '<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(feed, encoding="unicode") + "\n"
 
 
@@ -1073,20 +1039,14 @@ def write(site_dir, outages, now, until, facts=None):
     )
 
     # The station pages link what was listed at the horizon, not at build time.
-    listed_now = [
-        code
-        for code in data["stations"]
-        if any(outage.ongoing for outage in by_station.get(code, []))
-    ]
+    listed_now = [code for code in data["stations"] if any(outage.ongoing for outage in by_station.get(code, []))]
 
     for code in data["stations"]:
         by_month = shard(by_station.get(code, []), months, until, facts, records)
         # Shards are keyed by station code, which is short and URL-safe; the
         # static pages take the name so their URLs read well.
         (site_dir / "h" / f"{code}.js").write_text(
-            f"(window.LIFT_CASES=window.LIFT_CASES||{{}})[{_dumps(code)}] = "
-            + _dumps(by_month)
-            + ";\n",
+            f"(window.LIFT_CASES=window.LIFT_CASES||{{}})[{_dumps(code)}] = " + _dumps(by_month) + ";\n",
             encoding="utf-8",
         )
         (site_dir / "s" / f"{data['slugs'][code]}.html").write_text(
@@ -1109,9 +1069,7 @@ def write(site_dir, outages, now, until, facts=None):
 
     lastmod = now.strftime("%Y-%m-%d")
     paths = [""] + [f"s/{data['slugs'][c]}.html" for c in data["stations"]]
-    (site_dir / "sitemap.xml").write_text(
-        statusui.sitemap(BASE_URL, paths, lastmod), encoding="utf-8"
-    )
+    (site_dir / "sitemap.xml").write_text(statusui.sitemap(BASE_URL, paths, lastmod), encoding="utf-8")
     (site_dir / "robots.txt").write_text(statusui.robots(BASE_URL), encoding="utf-8")
     return data
 

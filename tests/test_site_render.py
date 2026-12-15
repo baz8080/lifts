@@ -68,16 +68,12 @@ class TestWrite(SiteModelCase):
         by_title = {e.find("a:title", namespaces).text: e for e in entries}
         # still listed: titled as the notice reads, dated to its appearance
         bray = by_title["Bray - Lift out of order"]
-        self.assertEqual(
-            bray.find("a:updated", namespaces).text, bray.find("a:published", namespaces).text
-        )
+        self.assertEqual(bray.find("a:updated", namespaces).text, bray.find("a:published", namespaces).text)
         terms = [c.get("term") for c in bray.findall("a:category", namespaces)]
         self.assertEqual(terms, ["lift", "planned-works"])
         # down: says so in the title, and moves to the close so a reader sees it again
         athy = by_title["Athy - Lift out of order (no longer listed)"]
-        self.assertGreater(
-            athy.find("a:updated", namespaces).text, athy.find("a:published", namespaces).text
-        )
+        self.assertGreater(athy.find("a:updated", namespaces).text, athy.find("a:published", namespaces).text)
         self.assertIn("no longer listed 9 Aug 2026", athy.find("a:summary", namespaces).text)
         # the link is the case anchor; the id is content the raw log fixes, so a
         # rebuild that renumbers the rows does not republish the history as news
@@ -91,9 +87,7 @@ class TestWrite(SiteModelCase):
     def test_two_notices_alike_in_every_fixed_field_get_distinct_ids(self):
         twins = [
             lift(text="The lift at platform 1 is out of service."),
-            lift(
-                text="The lift at platform 2 is out of service.", head="Athy - Lifts out of order"
-            ),
+            lift(text="The lift at platform 2 is out of service.", head="Athy - Lifts out of order"),
         ]
         self.poll(T0 + timedelta(days=2), twins)
         outages = [o for o in self.load() if o.code == "ATHY"]
@@ -104,10 +98,7 @@ class TestWrite(SiteModelCase):
         self.assertEqual(ids[2], ids[1] + "/2")
 
     def test_the_feed_is_capped_and_newest_first(self):
-        outages = [
-            lift(code=f"S{index:02d}", station=f"Station {index}")
-            for index in range(render.FEED_ENTRIES + 3)
-        ]
+        outages = [lift(code=f"S{index:02d}", station=f"Station {index}") for index in range(render.FEED_ENTRIES + 3)]
         self.poll(T0 + timedelta(days=2), outages)
         site = self.dir / "capped"
         render.write(site, self.load(), NOW, self.until)
@@ -138,15 +129,11 @@ class TestWrite(SiteModelCase):
 
     def test_the_pages_advertise_their_feeds(self):
         index = (self.site / "index.html").read_text(encoding="utf-8")
-        self.assertIn(
-            f'type="application/atom+xml" title="{render.FEED_TITLE}" href="feed.xml"', index
-        )
+        self.assertIn(f'type="application/atom+xml" title="{render.FEED_TITLE}" href="feed.xml"', index)
         self.assertIn('<a href="feed.xml">Atom feed</a>', index)
         self.assertIn('<a href="outages.csv">every outage as CSV</a>', index)
         page = (self.site / "s" / "athy.html").read_text(encoding="utf-8")
-        self.assertIn(
-            'type="application/atom+xml" title="Lift outages at Athy station" href="athy.xml"', page
-        )
+        self.assertIn('type="application/atom+xml" title="Lift outages at Athy station" href="athy.xml"', page)
         self.assertIn('<a href="athy.xml">Atom feed for this station</a>', page)
 
     def test_a_station_with_a_notice_up_is_tagged_and_one_without_is_not(self):
@@ -230,8 +217,7 @@ class TestWrite(SiteModelCase):
         self.assertNotIn("kind-escalator", row)
         pair = render._bars("0" * 31, "1" * 31, "2026-08", ())
         self.assertIn(
-            '<i class="kind kind-escalator" aria-hidden="true" title="Escalator"></i>'
-            '<div class="bar"',
+            '<i class="kind kind-escalator" aria-hidden="true" title="Escalator"></i><div class="bar"',
             pair,
         )
 
@@ -465,9 +451,7 @@ class TestMonthSectionRules(unittest.TestCase):
     }
 
     def sections(self, loud):
-        return render.month_sections(
-            list(self.BLANK), {year_month: [1] for year_month in loud}, self.BLANK
-        )
+        return render.month_sections(list(self.BLANK), {year_month: [1] for year_month in loud}, self.BLANK)
 
     def test_consecutive_quiet_months_fold_into_one_run(self):
         self.assertEqual(
@@ -495,9 +479,7 @@ class TestMonthSectionRules(unittest.TestCase):
             render._quiet_row(["2026-11", "2026-10"], 0),
             '<div class="quiet">October 2026 to November 2026 · no data collected</div>',
         )
-        self.assertIn(
-            "August 2026 · nothing listed, 1 day watched", render._quiet_row(["2026-08"], 1)
-        )
+        self.assertIn("August 2026 · nothing listed, 1 day watched", render._quiet_row(["2026-08"], 1))
 
 
 class TestBarLabel(unittest.TestCase):
@@ -609,9 +591,7 @@ class TestWords(unittest.TestCase):
         self.assertEqual(bits[3], "listed end 31 Dec 2026, 23:59")
 
     def test_a_start_on_the_listing_day_is_not_before_it(self):
-        bits = render.summary_bits(
-            "2026-08-13T11:30", "2026-08-14T10:02", 1, "2026-08-13T09:00", None
-        )
+        bits = render.summary_bits("2026-08-13T11:30", "2026-08-14T10:02", 1, "2026-08-13T09:00", None)
         self.assertEqual(bits[1], "still listed when we last checked")
         self.assertNotIn("before it was listed", bits[2])
         self.assertEqual(len(bits), 3)
@@ -629,9 +609,7 @@ class TestMonths(unittest.TestCase):
         # that time of day forward hid the new month from the first build of
         # every month, and with it every notice first listed that morning.
         build_clock = datetime(2026, 9, 1, 5, 40, tzinfo=UTC)
-        self.assertEqual(
-            model.month_list(model.COLLECTION_START, build_clock), ["2026-08", "2026-09"]
-        )
+        self.assertEqual(model.month_list(model.COLLECTION_START, build_clock), ["2026-08", "2026-09"])
 
 
 if __name__ == "__main__":
@@ -675,8 +653,7 @@ class TestStepFreeChip(SiteModelCase):
         data, page = self._build(
             "RAHNY",
             "Raheny",
-            "<p>Lift or ramp to platform 1 (City Centre and Southbound)<br>"
-            "Ramp to platform 2 (Northbound)</p>",
+            "<p>Lift or ramp to platform 1 (City Centre and Southbound)<br>Ramp to platform 2 (Northbound)</p>",
         )
         self.assertEqual(data["stepfree"], ["RAHNY"])
         self.assertIn("sfchip", page)
@@ -728,9 +705,7 @@ class TestStepFreeChip(SiteModelCase):
         data, page = self._build("HZLCH", "Hazelhatch", "<p>Lift to platform 2</p>")
         match = re.search(r'href="(https://github\.com/baz8080/lifts/issues/new[^"]*)"', page)
         self.assertIsNotNone(match)
-        query = urllib.parse.parse_qs(
-            urllib.parse.urlparse(html_mod.unescape(match.group(1))).query
-        )
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(html_mod.unescape(match.group(1))).query)
         self.assertEqual(query["title"], ["Station access: Hazelhatch"])
         self.assertIn(f"/s/{data['slugs']['HZLCH']}.html", query["body"][0])
 
@@ -822,8 +797,7 @@ class TestAccessLabels(SiteModelCase):
         self.assertNotIn("worked out from the second list", page)
         # the reader is asked to check the reading, so the page it was read from is linked
         self.assertIn(
-            'Quoted from <a href="https://www.irishrail.ie/en-ie/station/athy">'
-            "Irish Rail&#x27;s page for Athy</a>.",
+            'Quoted from <a href="https://www.irishrail.ie/en-ie/station/athy">Irish Rail&#x27;s page for Athy</a>.',
             page,
         )
 
@@ -866,9 +840,7 @@ class TestTheOverlapGuard(SiteModelCase):
     def _escalator_sentence(self):
         site = self.dir / "site"
         render.write(site, self.load(), NOW, self.until, self._facts())
-        shard = json.loads(
-            (site / "h" / "CNLLY.js").read_text(encoding="utf-8").split("= ", 1)[1].rstrip(";\n")
-        )
+        shard = json.loads((site / "h" / "CNLLY.js").read_text(encoding="utf-8").split("= ", 1)[1].rstrip(";\n"))
         records = {k[1]: k for rows in shard.values() for k in rows}
         self.assertIn("escalator", records)
         return records["escalator"][13][1]

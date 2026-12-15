@@ -339,9 +339,7 @@ def _fold(chain):
         # By notice, not by span: `load_outages` already pooled each notice's
         # spans, and a chain can hold two of them (A reissued as B, then back
         # to A) which would count A's total twice.
-        planned_total=sum(
-            {outage.message_id: outage.planned_total for outage in chain}.values(), timedelta()
-        ),
+        planned_total=sum({outage.message_id: outage.planned_total for outage in chain}.values(), timedelta()),
     )
 
 
@@ -368,9 +366,7 @@ def load_outages(db_path, now):
         ).fetchall()
     finally:
         conn.close()
-    outages = [
-        outage for outage in (_outage_from_row(r, until) for r in rows) if outage is not None
-    ]
+    outages = [outage for outage in (_outage_from_row(r, until) for r in rows) if outage is not None]
     # The grace belongs to the notice, not to the stretch, so pool before
     # the spans go their separate ways.
     pooled = defaultdict(timedelta)
@@ -587,22 +583,14 @@ def national_month(outages, year_month, now, until):
         "outages": len(live),
         "faults": sum(1 for outage in live if not outage.planned),
         "planned": sum(1 for outage in live if outage.planned),
-        "avail": availability(
-            sum(s["observed"] for s in per_station), sum(s["against"] for s in per_station)
-        ),
+        "avail": availability(sum(s["observed"] for s in per_station), sum(s["against"] for s in per_station)),
         # Still listed when the window closed: the listing outran `hi`, or is
         # open at the horizon (where its `end` sits exactly on `hi`). A closed
         # notice with `end == hi` came down at the poll on the boundary, so it
         # does not count - listings are half-open like every window here.
         # Requiring `o.ongoing and o.end == hi` alone measured "open at the
         # horizon, in the horizon's month": 0 for every fully past month.
-        "ongoing": len(
-            {
-                outage.code
-                for outage in live
-                if outage.end > hi or (outage.ongoing and outage.end == hi)
-            }
-        ),
+        "ongoing": len({outage.code for outage in live if outage.end > hi or (outage.ongoing and outage.end == hi)}),
     }
 
 
@@ -640,9 +628,7 @@ def thin_days(db_path, until, minimum=FULL_DAY_RUNS):
     """
     conn = sqlite3.connect(str(db_path))
     try:
-        rows = conn.execute(
-            "SELECT started_at_utc FROM runs WHERE outcome = 'ok' ORDER BY started_at_utc"
-        ).fetchall()
+        rows = conn.execute("SELECT started_at_utc FROM runs WHERE outcome = 'ok' ORDER BY started_at_utc").fetchall()
     finally:
         conn.close()
     per_day = defaultdict(int)

@@ -102,8 +102,7 @@ def stop_rows(graph, station=None):
         rows.append(
             {
                 "stop_id": stop_id(graph, node.id),
-                "stop_name": node.name
-                or (f"Platform {node.platform}" if node.platform else node.id),
+                "stop_name": node.name or (f"Platform {node.platform}" if node.platform else node.id),
                 "location_type": LOCATION_TYPE[node.kind],
                 "parent_station": stop_id(graph),
                 "platform_code": node.platform or "",

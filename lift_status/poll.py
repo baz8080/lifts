@@ -59,9 +59,7 @@ def classify_fetch_failure(http_status, body_text, network_error):
     return None
 
 
-def apply_response(
-    store: Store, run_uuid: str, fetched_at: str, http_status, body_text, network_error
-) -> ApplyResult:
+def apply_response(store: Store, run_uuid: str, fetched_at: str, http_status, body_text, network_error) -> ApplyResult:
     """Classify one raw response and, only if it's genuinely usable, diff it.
 
     Used identically by a live poll run and by `rebuild` replaying the JSONL
@@ -69,12 +67,8 @@ def apply_response(
     """
 
     def failed(outcome, detail, exit_code):
-        store.record_run_failure(
-            run_uuid, fetched_at, fetched_at, outcome, http_status, detail, exit_code
-        )
-        return ApplyResult(
-            outcome=outcome, exit_code=exit_code, http_status=http_status, error_detail=detail
-        )
+        store.record_run_failure(run_uuid, fetched_at, fetched_at, outcome, http_status, detail, exit_code)
+        return ApplyResult(outcome=outcome, exit_code=exit_code, http_status=http_status, error_detail=detail)
 
     fetch_failure = classify_fetch_failure(http_status, body_text, network_error)
     if fetch_failure:
@@ -189,9 +183,7 @@ def _run(data_dir: Path, client: MessagesClient) -> int:
     fetch_failure = classify_fetch_failure(http_status, body_text, network_error)
     try:
         with Store(data_dir) as store:
-            result = apply_response(
-                store, run_uuid, fetched_at, http_status, body_text, network_error
-            )
+            result = apply_response(store, run_uuid, fetched_at, http_status, body_text, network_error)
     except (sqlite3.Error, OSError) as exc:
         # With nothing collected the fetch is the news; the database alerts on
         # the first run that has a response to lose.

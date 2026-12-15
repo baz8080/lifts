@@ -83,9 +83,7 @@ def cmd_rebuild(args) -> int:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="lift_status", description="Collect Irish Rail lift-status messages."
-    )
+    parser = argparse.ArgumentParser(prog="lift_status", description="Collect Irish Rail lift-status messages.")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--data-dir", help="storage root (env: LIFT_STATUS_DATA_DIR)")
     sub = parser.add_subparsers(dest="command", required=True)

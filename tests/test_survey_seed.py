@@ -12,9 +12,7 @@ SNAPSHOT = "irishrail-20260901.jsonl"
 
 def build(code):
     lines = seed.observations(station(code), SNAPSHOT)
-    station_graph, problems = graph.replay(
-        [survey.observation(obj, i + 1) for i, obj in enumerate(lines)]
-    )
+    station_graph, problems = graph.replay([survey.observation(obj, i + 1) for i, obj in enumerate(lines)])
     return lines, station_graph, problems
 
 
@@ -41,9 +39,7 @@ class RoundTrip(unittest.TestCase):
             _, station_graph, _ = build(code)
             page = set(station(code).lift_platforms) - {model.ALL_PLATFORMS}
             entrance_lifts = {
-                edge.equipment
-                for edge in station_graph.edges.values()
-                if edge.mode == "lift" and "entrance" in edge.id
+                edge.equipment for edge in station_graph.edges.values() if edge.mode == "lift" and "entrance" in edge.id
             }
             self.assertEqual(set(graph.lift_platforms(station_graph)), page, code)
             self.assertTrue(all(e.startswith("lift-entrance") for e in entrance_lifts), code)
@@ -52,11 +48,7 @@ class RoundTrip(unittest.TestCase):
         for code in ("HZLCH", "BBRHY", "DCKLS"):
             _, station_graph, _ = build(code)
             self.assertEqual(
-                [
-                    edge
-                    for edge in station_graph.edges.values()
-                    if edge.mode == "lift" and "entrance" not in edge.id
-                ],
+                [edge for edge in station_graph.edges.values() if edge.mode == "lift" and "entrance" not in edge.id],
                 [],
                 code,
             )
@@ -91,9 +83,7 @@ class RoundTrip(unittest.TestCase):
     def test_castleknock_shape_stairs_only_to_platform_2(self):
         _, station_graph, _ = build("GSTNS")  # "Footbridge only to platform 2 (southbound)"
         self.assertEqual(station_graph.edges["stairs-p2"].mode, "footbridge-stairs")
-        self.assertIn(
-            "1", graph.step_free_platforms(station_graph) if station_graph.complete else {"1": ()}
-        )
+        self.assertIn("1", graph.step_free_platforms(station_graph) if station_graph.complete else {"1": ()})
 
     def test_a_blank_way_in_is_unsurveyed(self):
         _, station_graph, _ = build("HZLCH")  # no ENTRY fixture
@@ -117,9 +107,7 @@ class RoundTrip(unittest.TestCase):
     def test_connolly_seeds_the_entrance_escalator_from_the_other_field(self):
         _, station_graph, _ = build("CNLLY")
         self.assertIn("escalator-entrance", station_graph.equipment)
-        self.assertEqual(
-            station_graph.edges["escalator-entrance"].source["field"], "ticketOfficeAccess"
-        )
+        self.assertEqual(station_graph.edges["escalator-entrance"].source["field"], "ticketOfficeAccess")
 
     def test_dun_laoghaire_links_platform_2_to_3(self):
         _, station_graph, _ = build("DLERY")
@@ -143,11 +131,7 @@ class RoundTrip(unittest.TestCase):
             facts = station(code)
             for obj in seed.observations(facts, SNAPSHOT):
                 field = obj["source"]["field"]
-                prose = (
-                    facts.platform_access
-                    if field == "platformAccess"
-                    else facts.ticket_office_access
-                )
+                prose = facts.platform_access if field == "platformAccess" else facts.ticket_office_access
                 quote = " ".join(obj["source"]["quote"].split())
                 if quote:
                     self.assertIn(quote, " ".join(prose.split()), code)

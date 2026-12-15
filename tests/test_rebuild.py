@@ -39,9 +39,7 @@ def _snapshot(data_dir) -> dict:
         ).fetchall()
         runs = [dict(r) for r in run_rows]
 
-        unidentifiable = store.conn.execute(
-            "SELECT reason FROM unidentifiable_items ORDER BY reason"
-        ).fetchall()
+        unidentifiable = store.conn.execute("SELECT reason FROM unidentifiable_items ORDER BY reason").fetchall()
         unidentifiable = [dict(r) for r in unidentifiable]
 
     return {"messages": messages, "runs": runs, "unidentifiable": unidentifiable}
@@ -65,9 +63,7 @@ class TestRebuildRoundTrip(QuietTestCase):
 
         # 3. B disappears -> closes. A duplicate of A (identical) is also
         #    present and must not be double-counted.
-        poll.run_poll(
-            self.data_dir, client=FakeClient([(200, json.dumps([a_updated, dict(a_updated)]))])
-        )
+        poll.run_poll(self.data_dir, client=FakeClient([(200, json.dumps([a_updated, dict(a_updated)]))]))
 
         # 4. A transient auth failure - must leave A/B state completely alone.
         poll.run_poll(self.data_dir, client=FakeClient([AuthError("401", status=401)]))

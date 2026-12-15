@@ -21,12 +21,8 @@ from pathlib import Path
 LOOP_COUNTERS = frozenset("ijk")
 ARTICLE = {"assignment": "an", "except": "an", "import alias": "an"}
 HUNK = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
-ISSUE_REFERENCE = re.compile(
-    r"\b(?:issues?|prs?|pull requests?)\s*#?\d+|\bpull/\d+|\b[\w.-]+/[\w.-]+#\d+", re.I
-)
-DATE = re.compile(
-    r"\b20\d\d-\d\d(?:-\d\d)?\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\s+20\d\d\b"
-)
+ISSUE_REFERENCE = re.compile(r"\b(?:issues?|prs?|pull requests?)\s*#?\d+|\bpull/\d+|\b[\w.-]+/[\w.-]+#\d+", re.I)
+DATE = re.compile(r"\b20\d\d-\d\d(?:-\d\d)?\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\s+20\d\d\b")
 # Only a handle: "by Pearse" and "Irish Rail said" are stations and the operator.
 PERSON = re.compile(r"@[A-Za-z][\w-]+")
 
@@ -46,9 +42,7 @@ class Finding:
 
 
 def git(*args, cwd=None):
-    result = subprocess.run(
-        ["git", "-c", "core.quotePath=false", *args], capture_output=True, text=True, cwd=cwd
-    )
+    result = subprocess.run(["git", "-c", "core.quotePath=false", *args], capture_output=True, text=True, cwd=cwd)
     if result.returncode != 0:
         raise CouldNotLook(f"git {' '.join(args)}: {result.stderr.strip()}")
     return result.stdout
@@ -157,9 +151,7 @@ def name_findings(path, source, lines):
             continue
         if where == "for" and name in LOOP_COUNTERS:
             continue
-        findings.append(
-            Finding(path, line, f"one-letter name {name!r} in {ARTICLE.get(where, 'a')} {where}")
-        )
+        findings.append(Finding(path, line, f"one-letter name {name!r} in {ARTICLE.get(where, 'a')} {where}"))
     return findings
 
 
@@ -174,13 +166,9 @@ def comment_findings(path, source, lines):
             continue
         text = token.string
         if ISSUE_REFERENCE.search(text):
-            findings.append(
-                Finding(path, token.start[0], "comment cites an issue or PR; put it in the commit")
-            )
+            findings.append(Finding(path, token.start[0], "comment cites an issue or PR; put it in the commit"))
         elif DATE.search(text) and PERSON.search(text):
-            findings.append(
-                Finding(path, token.start[0], "comment names who and when; put it in the commit")
-            )
+            findings.append(Finding(path, token.start[0], "comment names who and when; put it in the commit"))
     return findings
 
 

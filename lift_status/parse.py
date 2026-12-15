@@ -18,9 +18,7 @@ from zoneinfo import ZoneInfo
 # collector rots without anyone noticing. Drift on these fields is soft (logged,
 # not fatal) - see identity_fields_valid() below for the fields that ARE fatal
 # for an individual item.
-KNOWN_FIELDS = frozenset(
-    {"head", "text", "start", "end", "locationCodes", "products", "eventStops"}
-)
+KNOWN_FIELDS = frozenset({"head", "text", "start", "end", "locationCodes", "products", "eventStops"})
 
 # The fields the identity key is built from. Missing/malformed here makes an
 # item impossible to track safely - it is routed to unidentifiable_items
@@ -90,11 +88,7 @@ def identity_fields_valid(item) -> tuple[bool, str | None]:
         return False, "head is missing or not a non-empty string"
     if not isinstance(start, str) or not start.strip():
         return False, "start is missing or not a non-empty string"
-    if (
-        not isinstance(codes, list)
-        or not codes
-        or not all(isinstance(c, str) and c.strip() for c in codes)
-    ):
+    if not isinstance(codes, list) or not codes or not all(isinstance(c, str) and c.strip() for c in codes):
         return False, "locationCodes is missing, empty, or not a list of strings"
     return True, None
 

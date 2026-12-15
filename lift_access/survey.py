@@ -108,9 +108,7 @@ def _validate_fact(fact, errors):
     if not _check(errors, kind in FACT_TYPES, f"fact.type must be one of {', '.join(FACT_TYPES)}"):
         return
     if kind == "note":
-        _check(
-            errors, isinstance(fact.get("text"), str) and fact["text"].strip(), "a note needs text"
-        )
+        _check(errors, isinstance(fact.get("text"), str) and fact["text"].strip(), "a note needs text")
         return
     ident = fact.get("id")
     _check(
@@ -156,9 +154,7 @@ def _validate_fact(fact, errors):
         _optional(errors, fact, "call", bool, "true or false")
         for field in ("landings", "aliases"):
             value = fact.get(field)
-            if value is not None and not (
-                isinstance(value, list) and all(isinstance(v, str) for v in value)
-            ):
+            if value is not None and not (isinstance(value, list) and all(isinstance(v, str) for v in value)):
                 errors.append(f"equipment.{field} must be a list of strings")
         return
     # edge
@@ -214,9 +210,7 @@ def validate(obj, expected_code=None):
     source = obj.get("source")
     if _check(errors, isinstance(source, dict), "source must be an object"):
         kind = source.get("kind")
-        if _check(
-            errors, kind in SOURCE_KINDS, f"source.kind must be one of {', '.join(SOURCE_KINDS)}"
-        ):
+        if _check(errors, kind in SOURCE_KINDS, f"source.kind must be one of {', '.join(SOURCE_KINDS)}"):
             for field in SOURCE_KINDS[kind]:
                 value = source.get(field)
                 # An empty page quote is allowed and means the field said nothing

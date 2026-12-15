@@ -99,10 +99,7 @@ class TestChangedLinesOnly(RepositoryCase):
         self.write("a module.py", "total = 1\nx = 2\n")
         self.write("dún.py", "total = 1\ny = 2\n")
         self.write("új.py", "z = 3\n")
-        paths = [
-            finding.path
-            for finding in style_check.check(style_check.default_base(cwd=self.root), cwd=self.root)
-        ]
+        paths = [finding.path for finding in style_check.check(style_check.default_base(cwd=self.root), cwd=self.root)]
         self.assertEqual(sorted(paths), ["a module.py", "dún.py", "új.py"])
 
     def test_a_base_that_does_not_exist_cannot_be_looked_at(self):
@@ -115,14 +112,11 @@ class TestNames(unittest.TestCase):
         source = textwrap.dedent(source)
         lines = set(range(1, source.count("\n") + 2))
         return [
-            finding.message.split(" in ", 1)[1]
-            for finding in style_check.name_findings("module.py", source, lines)
+            finding.message.split(" in ", 1)[1] for finding in style_check.name_findings("module.py", source, lines)
         ]
 
     def test_one_line_comprehensions_and_lambdas_are_allowed(self):
-        self.assertEqual(
-            self.names("codes = [o.code for o in outages]\nkey = lambda o: o.code\n"), []
-        )
+        self.assertEqual(self.names("codes = [o.code for o in outages]\nkey = lambda o: o.code\n"), [])
 
     def test_a_comprehension_spread_over_lines_is_not(self):
         source = """\
@@ -134,9 +128,7 @@ class TestNames(unittest.TestCase):
         self.assertEqual(self.names(source), ["a multi-line comprehension"])
 
     def test_loop_counters_are_allowed_and_other_loop_names_are_not(self):
-        self.assertEqual(
-            self.names("for i in range(3):\n    pass\nfor o in outages:\n    pass\n"), ["a for"]
-        )
+        self.assertEqual(self.names("for i in range(3):\n    pass\nfor o in outages:\n    pass\n"), ["a for"])
 
     def test_every_other_binding_is_checked(self):
         source = """\
@@ -159,9 +151,7 @@ class TestNames(unittest.TestCase):
 
 class TestComments(unittest.TestCase):
     def messages(self, source):
-        return [
-            finding.message for finding in style_check.comment_findings("module.py", source, {1})
-        ]
+        return [finding.message for finding in style_check.comment_findings("module.py", source, {1})]
 
     def test_an_issue_or_pr_number_is_refused(self):
         for comment in ("# see issue #53", "# from PR 12", "# baz8080/lifts#7", "# pull/66"):

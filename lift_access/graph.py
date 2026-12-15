@@ -140,10 +140,7 @@ def replay(observations, station=None):
             continue
         if kind == "retract":
             if stores[fact["of"]].pop(fact["id"], None) is None:
-                problems.append(
-                    f"line {obs.line}: retracts {fact['of']} {fact['id']}, "
-                    "which the log had not recorded"
-                )
+                problems.append(f"line {obs.line}: retracts {fact['of']} {fact['id']}, which the log had not recorded")
             continue
         if _quote_gone(obs, station):
             problems.append(
@@ -197,13 +194,9 @@ def replay(observations, station=None):
         if edge.equipment is not None:
             item = equipment.get(edge.equipment)
             if item is None:
-                problems.append(
-                    f"edge {edge.id} belongs to equipment {edge.equipment}, which is not recorded"
-                )
+                problems.append(f"edge {edge.id} belongs to equipment {edge.equipment}, which is not recorded")
             elif item.kind != edge.mode:
-                problems.append(
-                    f"edge {edge.id} is a {edge.mode} but {edge.equipment} is a {item.kind}"
-                )
+                problems.append(f"edge {edge.id} is a {edge.mode} but {edge.equipment} is a {item.kind}")
     for node in nodes.values():
         if node.level is not None and node.level not in levels:
             problems.append(f"node {node.id} is on level {node.level}, which is not recorded")
@@ -332,10 +325,7 @@ def join_notice(graph, kind, text):
                 item.id
                 for item in candidates
                 if node is not None
-                and any(
-                    node in (graph.edges[edge].start, graph.edges[edge].end)
-                    for edge in graph.edges_of(item.id)
-                )
+                and any(node in (graph.edges[edge].start, graph.edges[edge].end) for edge in graph.edges_of(item.id))
             ]
             if hits:
                 joined.extend(h for h in hits if h not in joined)
@@ -545,10 +535,7 @@ def verdict(graph, kind, text):
             + "."
         )
     if result.unmatched:
-        parts.append(
-            f"The notice also names {_platforms(result.unmatched)}, which no recorded "
-            f"{kind} touches."
-        )
+        parts.append(f"The notice also names {_platforms(result.unmatched)}, which no recorded {kind} touches.")
     quoted_edges = list(result.removed)
     for label in result.unconfirmed:
         quoted_edges.extend(kept[graph.platforms()[label]])
@@ -587,7 +574,6 @@ def contradictions(graph, station=None):
         for label, _ in page:
             if label in graph.platforms() and label not in reached:
                 out.append(
-                    f"Irish Rail's page calls platform {label} level but the survey "
-                    "has no step-free route to it"
+                    f"Irish Rail's page calls platform {label} level but the survey has no step-free route to it"
                 )
     return out
