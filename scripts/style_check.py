@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refuse new breaches of notes/code-style.md on the lines a branch changes.
+"""Refuse new breaches of docs/code-style.md on the lines a branch changes.
 
     python3 scripts/style_check.py [--base REF] [FILE ...]
 
@@ -203,7 +203,7 @@ def main(argv=None):
     for finding in findings:
         print(finding)
     if findings:
-        print("see notes/code-style.md", file=sys.stderr)
+        print("see docs/code-style.md", file=sys.stderr)
         return 1
     return 0
 
