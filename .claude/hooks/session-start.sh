@@ -12,8 +12,7 @@ uv sync
 
 # The data is a separate repository. CLAUDE.md says ../lifts-data and CI checks
 # out the same one; the database is derived, so it is rebuilt rather than fetched.
-# Only a clone this hook made is reset: nothing promises CLAUDE_CODE_REMOTE is
-# unset in a Remote Control session on the Mac, where ../lifts-data is Barry's.
+# Reset only a clone this hook made: CLAUDE_CODE_REMOTE may be set on the Mac too.
 DATA="$(cd .. && pwd)/lifts-data"
 MARKER="$DATA/.git/claude-session-clone"
 if [ -f "$MARKER" ]; then
