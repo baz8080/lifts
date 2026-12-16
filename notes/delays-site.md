@@ -131,5 +131,6 @@ way `locationCodes` does, are in its `notes/site.md`.
 
 ## Left open here
 
-- Whether `is_planned` becomes a call into that reader at all (issue #80). A
-  `planned` reading is a strict superset of `PLANNED_MARKERS` today.
+- Whether `is_planned` becomes a call into that reader at all. A `planned`
+  reading is a strict superset of `PLANNED_MARKERS` today. Barry decided
+  2026-12-16: it does not, and `is_planned` keeps its three markers (issue #80).
