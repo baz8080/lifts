@@ -136,8 +136,9 @@ change, and did.
 
 ## Open
 
-- **A reopened notice publishes its gap as listed.** `LIFT_STATUS_GRACE_MISSES`
-  is 1, and a notice that vanishes and comes back *unchanged* reopens the same
+- **A reopened notice publishes its gap as listed.** Closed 2026-09-02 by
+  § A notice that came back was published as never having left.
+  `LIFT_STATUS_GRACE_MISSES` is 1, and a notice that vanishes and comes back *unchanged* reopens the same
   row: `closed_at_utc` is nulled and `first_seen_at_utc` kept, so the site
   paints the whole absence as listed - days that were polled every 30 minutes
   and showed nothing. Any gap length qualifies, not just a one-poll flap.
