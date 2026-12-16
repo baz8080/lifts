@@ -12,11 +12,16 @@ uv sync
 
 # The data is a separate repository. CLAUDE.md says ../lifts-data and CI checks
 # out the same one; the database is derived, so it is rebuilt rather than fetched.
+# Reset only a clone this hook made: CLAUDE_CODE_REMOTE may be set on the Mac too.
 DATA="$(cd .. && pwd)/lifts-data"
-if [ -d "$DATA/.git" ]; then
+MARKER="$DATA/.git/claude-session-clone"
+if [ -f "$MARKER" ]; then
   git -C "$DATA" fetch --depth 1 origin main && git -C "$DATA" reset --hard origin/main
+elif [ -d "$DATA/.git" ]; then
+  echo "note: $DATA was not cloned by this hook, so it is left as it is"
 else
   GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/baz8080/lifts-data "$DATA"
+  touch "$MARKER"
 fi
 uv run python -m lift_status --data-dir "$DATA" rebuild
 echo "export LIFT_STATUS_DATA_DIR=$DATA" >> "$CLAUDE_ENV_FILE"
