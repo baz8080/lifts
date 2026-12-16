@@ -41,8 +41,9 @@ syntax the Pi cannot run, and CI runs the tests on 3.11 as well as 3.14 so the
 floor is checked rather than declared.
 
 The collected data is a separate repository, `baz8080/lifts-data`, normally
-checked out at `../lifts-data`. Set `LIFT_STATUS_DATA_DIR` to it (after a
-`rebuild`), or pass `--data-dir`. `tests/test_site_real.py` skips without it,
+checked out at `../lifts-data`, which is where every command looks when
+neither `--data-dir` nor `LIFT_STATUS_DATA_DIR` says otherwise (`rebuild` it
+first). `tests/test_site_real.py` reads only the variable and skips without it,
 so run the suite with it set before shipping anything that touches the site.
 
 In a Claude Code web session all of that is already done:

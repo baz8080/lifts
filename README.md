@@ -67,7 +67,7 @@ python3 -m lift_status rebuild      # rebuild the database from the raw JSONL lo
 python3 -m lift_status stats        # summarise what has been collected
 ```
 
-All accept `--data-dir` (default: `$LIFT_STATUS_DATA_DIR`, or `/data`).
+All accept `--data-dir` (default: `$LIFT_STATUS_DATA_DIR`, or the `lifts-data` checkout beside this one).
 
 ### Environment variables
 
