@@ -4,8 +4,17 @@ on:
   # Branches are covered by the pull_request trigger; push only runs for main.
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "notes/**", "**/*.md"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ["docs/**", "notes/**", "**/*.md"]
+
+permissions:
+  contents: read
+
+# Every uv sync and uv run fails on a uv.lock that no longer matches pyproject.toml.
+env:
+  UV_LOCKED: "1"
 
 # A newer push to the same PR supersedes the run in flight (never cancel main).
 concurrency:
@@ -16,7 +25,7 @@ jobs:
   lint:
     # Draft PRs skip CI until marked ready for review.
     if: github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
@@ -52,7 +61,7 @@ jobs:
 
   test:
     if: github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
