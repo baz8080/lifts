@@ -4,8 +4,13 @@ on:
   # Branches are covered by the pull_request trigger; push only runs for main.
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "notes/**", "**/*.md"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ["docs/**", "notes/**", "**/*.md"]
+
+permissions:
+  contents: read
 
 # A newer push to the same PR supersedes the run in flight (never cancel main).
 concurrency:
@@ -16,7 +21,7 @@ jobs:
   lint:
     # Draft PRs skip CI until marked ready for review.
     if: github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
@@ -31,7 +36,7 @@ jobs:
           prune-cache: true
 
       - name: Install dev tooling
-        run: uv sync --group dev
+        run: uv sync --locked --group dev
 
       - name: Lint
         run: uv run ruff check
@@ -52,7 +57,7 @@ jobs:
 
   test:
     if: github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -77,6 +82,9 @@ jobs:
           # recommended for GitHub-hosted runners: keep source-built wheels,
           # drop pre-built ones before the cache is saved
           prune-cache: true
+
+      - name: Install
+        run: uv sync --locked
 
       - name: Rebuild the database from the raw logs
         run: uv run python -m lift_status --data-dir lifts-data rebuild
