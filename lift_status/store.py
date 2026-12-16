@@ -24,10 +24,9 @@ RAW_DIRNAME = "raw"
 DEFAULT_GRACE_MISSES = 2
 
 # Both entry points read this. One name, so `lift_status rebuild` and
-# `lift_site` with no flags can never look in two different places. The
-# fallback is the lifts-data checkout beside this one; the Pi's units set the
-# variable.
-DEFAULT_DATA_DIR = os.environ.get("LIFT_STATUS_DATA_DIR") or str(Path(__file__).resolve().parents[2] / "lifts-data")
+# `lift_site` with no flags can never look in two different places.
+SIBLING_DATA_DIR = Path(__file__).resolve().parents[2] / "lifts-data"
+DEFAULT_DATA_DIR = os.environ.get("LIFT_STATUS_DATA_DIR") or str(SIBLING_DATA_DIR)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
