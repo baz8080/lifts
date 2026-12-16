@@ -24,7 +24,7 @@ jobs:
           # The style check compares the PR merge with its first parent.
           fetch-depth: 2
 
-      - uses: astral-sh/setup-uv@v10.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           # recommended for GitHub-hosted runners: keep source-built wheels,
           # drop pre-built ones before the cache is saved
@@ -72,7 +72,7 @@ jobs:
           repository: baz8080/lifts-data
           path: lifts-data
 
-      - uses: astral-sh/setup-uv@v10.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           # recommended for GitHub-hosted runners: keep source-built wheels,
           # drop pre-built ones before the cache is saved

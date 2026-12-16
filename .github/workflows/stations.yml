@@ -28,7 +28,7 @@ jobs:
           path: lifts-data
           token: ${{ secrets.LIFTS_DATA_TOKEN }}
 
-      - uses: astral-sh/setup-uv@v10.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           prune-cache: true
 
@@ -46,7 +46,7 @@ jobs:
           uv run python -m lift_status --data-dir lifts-data rebuild
           uv run python -m lift_access --data-dir lifts-data report | tee report.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: station-access-report
           path: report.txt
