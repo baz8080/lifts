@@ -8,7 +8,7 @@ case "$file" in
   *) exit 0 ;;
 esac
 [ -f "$file" ] || exit 0
-cd "$CLAUDE_PROJECT_DIR"
+cd "$CLAUDE_PROJECT_DIR" || exit 0
 if command -v uv >/dev/null; then
   uv run --quiet --group dev ruff format --quiet "$file"
 elif command -v ruff >/dev/null; then

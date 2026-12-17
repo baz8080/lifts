@@ -44,8 +44,8 @@ fi
 echo "installing code to $PREFIX"
 mkdir -p "$PREFIX"
 rm -rf "$PREFIX/lift_status" "$PREFIX/scripts"
-cp -r "$SRC/lift_status" "$PREFIX/"
-cp -r "$SRC/scripts" "$PREFIX/"
+cp -R "$SRC/lift_status" "$PREFIX/"
+cp -R "$SRC/scripts" "$PREFIX/"
 chmod +x "$PREFIX/scripts/"*.sh
 
 mkdir -p "$DATA_DIR"
