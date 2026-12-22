@@ -28,7 +28,7 @@ uv run python -m lift_access --data-dir <dir> validate                 # check t
 uv run python -m lift_access --data-dir <dir> graph-report             # graph verdicts beside prose verdicts
 uv run python -m lift_access --data-dir <dir> prose CODE               # a surveyed station as Irish Rail could publish it
 uv run python -m lift_access --data-dir <dir> gtfs --out DIR           # every surveyed station as GTFS pathways
-uv run scripts/check-site.sh                            # tests and site build on current data, as statusui's CI runs them
+uv run scripts/check-site.sh                            # test and build the site on current data (statusui's CI runs this too)
 uv run --group dev ruff check
 uv run python -m unittest discover -s tests -t .
 ```
