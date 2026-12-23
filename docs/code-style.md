@@ -24,17 +24,6 @@ The scale and colour variables are statusui's (`CLAUDE.md` § The UI is shared).
 `lift_site/site.css` defines only `--row-cols` and `--stats-cols` (grid columns)
 and `--kind-icon` (the bar glyphs).
 
-## The style check's blind spots
-
-`scripts/style_check.py` is the house changed-lines check for this repo. Beyond
-the house list it refuses a comment that cites an issue or PR number, with or
-without a date. What it cannot see:
-
-- **Only Python.** The site's script in `lift_site/site.html` and the CSS are
-  not read; review catches those.
-- **A person is a handle.** A name beside a date is refused only as `@name`: to
-  a regex, a station such as "by Pearse" looks the same as a person.
-
 ## Dashes
 
 `scripts/no-em-dash.sh` is stricter than `.house/style/writing.md` §
