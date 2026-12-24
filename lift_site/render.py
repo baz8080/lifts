@@ -51,10 +51,6 @@ SITE_CSS = TEMPLATES / "site.css"
 # legitimately be ~7h old; a single missed push shows 13h+.
 STALE_AFTER = timedelta(hours=10)
 
-# What a reader downloads before touching anything. Named once: the build
-# prints it, the build warns past it, and the render tests assert it.
-BUDGET_BYTES = 500 * 1024
-
 KIND_LABEL = {"lift": "Lift", "escalator": "Escalator"}
 
 # The tag beside a station's name while a notice is up, keyed by the stats
@@ -1078,7 +1074,7 @@ def size_report(site_dir):
     """What a reader downloads before they touch anything; printed on every build."""
     return statusui.size_report(
         site_dir,
-        BUDGET_BYTES,
+        statusui.INITIAL_BUDGET,
         "s",
         "station pages",
         extra=((CSV_NAME, "on demand"), ("feed.xml", "on demand")),

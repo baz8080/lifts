@@ -22,6 +22,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+import statusui
+
 from lift_access import fetch, golden, graph, snapshot, survey
 from lift_access import model as access_model
 from lift_site import model, render
@@ -107,7 +109,7 @@ class TestRealCorpus(unittest.TestCase):
 
     def test_initial_load_is_inside_the_budget(self):
         total, _ = render.size_report(self.site)
-        self.assertLess(total, render.BUDGET_BYTES)
+        self.assertLess(total, statusui.INITIAL_BUDGET)
 
     def test_no_notice_about_a_lift_or_escalator_is_missed_by_the_classifier(self):
         # A reworded head would drop its notices from the site with nothing
