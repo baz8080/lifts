@@ -220,6 +220,6 @@ verdict for every notice there. It still replays live observations rather than
 pinned ones, so its test skips without a survey directory. `golden` writes both.
 
 The 500 KB initial-load budget is printed by every build and asserted by the
-render tests. It holds because individual outages live in per-station shards
+render tests. A PR's CI build fails over it (`--fail-over-budget`); a deploy only warns. It holds because individual outages live in per-station shards
 (`h/<CODE>.js`) and quiet station-months fall back to a single `blank` bar;
 keep both.

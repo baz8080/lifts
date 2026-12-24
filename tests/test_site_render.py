@@ -314,7 +314,7 @@ class TestWrite(SiteModelCase):
 
     def test_initial_load_is_inside_the_budget(self):
         total, report = render.size_report(self.site)
-        self.assertLess(total, render.BUDGET_BYTES)
+        self.assertLess(total, statusui.INITIAL_BUDGET)
         self.assertIn("initial load", report)
 
     def test_the_payload_is_inline_and_nothing_fetches_a_data_file(self):

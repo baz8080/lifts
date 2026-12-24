@@ -7,6 +7,8 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+import statusui
+
 from lift_access import snapshot
 from lift_status.store import DB_FILENAME, DEFAULT_DATA_DIR
 
@@ -42,6 +44,11 @@ def _parse_args(argv):
         "--now",
         default=None,
         help="override the build clock, as an ISO UTC timestamp (for reproducible builds)",
+    )
+    parser.add_argument(
+        "--fail-over-budget",
+        action="store_true",
+        help="exit 1 when the initial load is over 500 KB",
     )
     args = parser.parse_args(argv)
     return args
@@ -83,11 +90,7 @@ def _report_horizon(data, now, until):
 def _report_budget(args):
     total, report = render.size_report(args.out)
     print(report)
-    if total > render.BUDGET_BYTES:
-        print(
-            f"  WARNING: initial load is over the {render.BUDGET_BYTES // 1024} KB budget",
-            file=sys.stderr,
-        )
+    return statusui.budget_exit(total, statusui.INITIAL_BUDGET, args.fail_over_budget)
 
 
 def _warn_silently_wrong(db_path, until):
@@ -136,9 +139,9 @@ def main(argv=None) -> int:
 
     _report_sources(args, outages, data, facts)
     _report_horizon(data, now, until)
-    _report_budget(args)
+    exit_code = _report_budget(args)
     _warn_silently_wrong(db_path, until)
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":
