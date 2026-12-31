@@ -14,7 +14,6 @@ from __future__ import annotations
 
 PUBLISHER = "Iarnrod Eireann, Station Accessibility Programme Preliminary Business Case"
 DATE = "2024-10-30"
-SOURCE_KIND = "nta-pbc-2024-10"
 
 # Table 6-2: the 51 stations seeking funding from 2022, by priority rank after
 # the 2019 review. Carlow, Ennis and Edgeworthstown were complete by then;

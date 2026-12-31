@@ -457,7 +457,7 @@ def _page_quotes(graph, edge_ids):
     return quotes
 
 
-def _escalator(graph, joined, text):
+def _escalator(graph, joined):
     parts = [
         "An escalator is moving stairs, so it was not a step-free route to begin with "
         "and its being out did not remove one. Anyone who finds a flight of stairs "
@@ -499,7 +499,7 @@ def verdict(graph, kind, text):
         )
         return model.Verdict("unknown", named, detail, leg)
     if kind == "escalator":
-        return _escalator(graph, joined, text)._replace(leg=leg)
+        return _escalator(graph, joined)._replace(leg=leg)
 
     result = outcome(graph, kind, text)
     # The state was decided on confirmed edges only, so the route the detail
