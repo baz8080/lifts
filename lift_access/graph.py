@@ -329,7 +329,7 @@ def join_notice(graph, kind, text):
             ]
             if hits:
                 joined.extend(h for h in hits if h not in joined)
-            elif not joined:
+            else:
                 unmatched.append(label)
     elif leg == model.ENTRANCE_LEG:
         entrances = set(graph.entrances())
