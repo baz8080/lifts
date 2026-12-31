@@ -304,10 +304,11 @@ class Outcome(NamedTuple):
 def join_notice(graph, kind, text):
     """(equipment ids, unmatched platform labels) for the machine a notice names.
 
-    By alias first, then by the platform the notice names, then by the leg: an
-    entrance-leg notice is every machine touching an entrance, and a notice that
-    names nowhere is every machine of its kind. A platform the notice names that
-    no equipment touches is returned rather than guessed at.
+    By alias, plus the machines at each platform the notice names. With no
+    platform named, an entrance-leg notice adds every machine touching an
+    entrance, and a notice that matches nothing else is every machine of its
+    kind. A platform the notice names that no equipment touches is returned
+    rather than guessed at.
     """
     body = model.plain(text).lower() if text else ""
     named = model.affected_platforms(text)
@@ -329,7 +330,7 @@ def join_notice(graph, kind, text):
             ]
             if hits:
                 joined.extend(h for h in hits if h not in joined)
-            elif not joined:
+            else:
                 unmatched.append(label)
     elif leg == model.ENTRANCE_LEG:
         entrances = set(graph.entrances())
@@ -534,8 +535,11 @@ def verdict(graph, kind, text):
             + ("" if graph.complete else ", which is incomplete")
             + "."
         )
-    if result.unmatched:
-        parts.append(f"The notice also names {_platforms(result.unmatched)}, which no recorded {kind} touches.")
+    # A platform reached through the lift is already named above, though no lift edge ends at it.
+    platforms_through_lift = {*result.lost, *result.unconfirmed, *result.alternative}
+    other_named_platforms = [label for label in result.unmatched if label not in platforms_through_lift]
+    if other_named_platforms:
+        parts.append(f"The notice also names {_platforms(other_named_platforms)}, which no recorded {kind} touches.")
     quoted_edges = list(result.removed)
     for label in result.unconfirmed:
         quoted_edges.extend(kept[graph.platforms()[label]])

@@ -180,6 +180,15 @@ class Joining(unittest.TestCase):
     def test_a_named_platform_no_lift_touches_is_unmatched(self):
         self.assertEqual(graph.join_notice(self.g, "lift", "The lift at platform 1 is out."), ((), ("1",)))
 
+    def test_a_platform_no_lift_touches_is_unmatched_wherever_it_is_named(self):
+        for text in ("The lift at platforms 1 and 2 is out.", "The lift at platforms 2 and 1 is out."):
+            with self.subTest(text):
+                self.assertEqual(graph.join_notice(self.g, "lift", text), (("lift-b",), ("1",)))
+
+    def test_a_platform_no_lift_touches_is_unmatched_beside_an_alias(self):
+        text = "The big lift at platform 1 is out."
+        self.assertEqual(graph.join_notice(self.g, "lift", text), (("lift-a",), ("1",)))
+
     def test_an_unlocated_notice_is_every_lift(self):
         joined, _ = graph.join_notice(self.g, "lift", "The lift is out of service.")
         self.assertEqual(joined, ("lift-a", "lift-b", "lift-c"))
@@ -357,6 +366,18 @@ class Verdicts(unittest.TestCase):
         result = graph.verdict(station_graph, "lift", "The lift at platforms 1 and 2 is out.")
         self.assertEqual(result.state, "lost")
         self.assertIn("also names platform 1, which no recorded lift touches", result.detail)
+
+    def test_a_platform_lost_through_the_lift_is_not_also_said_to_have_no_lift(self):
+        station_graph, _ = build(
+            [
+                line({"type": "node", "id": "p4", "kind": "platform", "platform": "4"}),
+                line({"type": "edge", "id": "ramp-p4", "mode": "ramp", "slope": 5, "from": "bridge", "to": "p4"}),
+            ]
+        )
+        result = graph.verdict(station_graph, "lift", "The big lift at platform 4 is out.")
+        self.assertEqual(result.state, "lost")
+        self.assertIn("Platforms 2 and 4 are reached by", result.detail)
+        self.assertNotIn("also names", result.detail)
 
 
 class Contradictions(unittest.TestCase):
