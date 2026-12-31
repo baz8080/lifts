@@ -548,11 +548,11 @@ class TestStationMonth(SiteModelCase):
         # "Escalator out", and the sort treats any nonzero the same.
         self.poll(T0, [lift()])
         self.poll(T0 + timedelta(hours=1), [lift()])
-        self.assertEqual(self.cells(self.load())["now"], model.NOW_KIND["lift"])
+        self.assertEqual(self.cells(self.load())["listed_kinds_mask"], model.NOW_KIND["lift"])
         self.poll(T0 + timedelta(hours=2), [lift(), escalator(code="ATHY", station="Athy")])
-        self.assertEqual(self.cells(self.load())["now"], 3)
+        self.assertEqual(self.cells(self.load())["listed_kinds_mask"], 3)
         self.drop(T0 + timedelta(hours=3))
-        self.assertEqual(self.cells(self.load())["now"], 0)
+        self.assertEqual(self.cells(self.load())["listed_kinds_mask"], 0)
 
     def test_the_month_headline_counts_stations_and_their_availability(self):
         self.poll(T0, [lift(), escalator(), lift(code="BRAY", station="Bray")])
