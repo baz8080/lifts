@@ -152,32 +152,29 @@ def _listed_at_horizon(outages):
     # For the banner: the network the last time anyone looked, which is not the
     # same as the build clock.
     live = [outage for outage in outages if outage.ongoing]
-    current = {
+    return {
         "stations": len({outage.code for outage in live}),
         "lifts": sum(1 for outage in live if outage.kind == "lift"),
         "escalators": sum(1 for outage in live if outage.kind == "escalator"),
     }
-    return current
 
 
 def _step_free_codes(stations, facts):
     # Hand-reviewed in lift_access, never inferred from the prose.
-    step_free = sorted(c for c in stations if _step_free_note(c, facts))
-    return step_free
+    return sorted(code for code in stations if _step_free_note(code, facts))
 
 
 def _network_counts(facts):
     # The feed names a station only when something is wrong with it, so a count
     # of them reads as the whole network without this.
-    network = None
-    if facts:
-        tally = facts.tally()
-        network = {
-            "stations": len(facts.stations),
-            "with_lift": tally["yes"],
-            "no_lift": tally["no"],
-        }
-    return network
+    if not facts:
+        return None
+    tally = facts.tally()
+    return {
+        "stations": len(facts.stations),
+        "with_lift": tally["yes"],
+        "no_lift": tally["no"],
+    }
 
 
 def build(outages, now, until, facts=None):

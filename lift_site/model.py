@@ -504,7 +504,7 @@ def station_month(outages, year_month, now, until):
     lo, hi = observed_window(year_month, until)
     month_lo = month_bounds(year_month)[0]
 
-    faults = planned = lifts = escalators = listed_kinds_mask = 0
+    faults = planned = listed_kinds_mask = 0
     ongoing = False
     marks = {"lift": {}, "escalator": {}}
     against = set()  # lift days that count against availability
@@ -516,10 +516,6 @@ def station_month(outages, year_month, now, until):
             planned += 1
         else:
             faults += 1
-        if outage.kind == "lift":
-            lifts += 1
-        else:
-            escalators += 1
         # Only meaningful for the month the horizon falls in, which is the
         # only month an open notice can overlap the end of.
         if outage.ongoing and outage.end == hi:
@@ -552,8 +548,6 @@ def station_month(outages, year_month, now, until):
         "esc_cells": esc_cells,
         "faults": faults,
         "planned": planned,
-        "lifts": lifts,
-        "escalators": escalators,
         "observed": len(observed),
         "against": len(against),
         "avail": avail,

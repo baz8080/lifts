@@ -50,8 +50,7 @@ def _parse_args(argv):
         action="store_true",
         help="exit 1 when the initial load is over 500 KB",
     )
-    args = parser.parse_args(argv)
-    return args
+    return parser.parse_args(argv)
 
 
 def _report_sources(args, outages, data, facts):
