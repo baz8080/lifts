@@ -534,8 +534,11 @@ def verdict(graph, kind, text):
             + ("" if graph.complete else ", which is incomplete")
             + "."
         )
-    if result.unmatched:
-        parts.append(f"The notice also names {_platforms(result.unmatched)}, which no recorded {kind} touches.")
+    # A platform reached through the lift is already named above, though no lift edge ends at it.
+    reached_through = {*result.lost, *result.unconfirmed, *result.alternative}
+    named_apart = [label for label in result.unmatched if label not in reached_through]
+    if named_apart:
+        parts.append(f"The notice also names {_platforms(named_apart)}, which no recorded {kind} touches.")
     quoted_edges = list(result.removed)
     for label in result.unconfirmed:
         quoted_edges.extend(kept[graph.platforms()[label]])

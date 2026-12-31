@@ -367,6 +367,18 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(result.state, "lost")
         self.assertIn("also names platform 1, which no recorded lift touches", result.detail)
 
+    def test_a_platform_lost_through_the_lift_is_not_also_said_to_have_no_lift(self):
+        station_graph, _ = build(
+            [
+                line({"type": "node", "id": "p4", "kind": "platform", "platform": "4"}),
+                line({"type": "edge", "id": "ramp-p4", "mode": "ramp", "slope": 5, "from": "bridge", "to": "p4"}),
+            ]
+        )
+        result = graph.verdict(station_graph, "lift", "The big lift at platform 4 is out.")
+        self.assertEqual(result.state, "lost")
+        self.assertIn("Platforms 2 and 4 are reached by", result.detail)
+        self.assertNotIn("also names", result.detail)
+
 
 class Contradictions(unittest.TestCase):
     def test_a_clean_graph_has_none(self):
