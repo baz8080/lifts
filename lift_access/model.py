@@ -765,23 +765,20 @@ def _served_verdict(station, serves, platforms, served, unlisted_note):
             f'Irish Rail\'s page names another step-free way here: "{quoted}".' + unlisted_note,
         )
 
-    # A reviewed entry whose sentence has gone off the page forfeits *its* own
-    # platform and no others. Cork has entries for 5A, 5B and 6: a reworded page
-    # must not take platform 7 down with them when 7 has no entry, is lift-served
-    # and is plainly lost. Same partition as `unlisted` in `_platform_lift_verdict`.
-    stale = [p for p in lost if (station.code, p) in STEP_FREE_ALTERNATIVES]
+    # A stale review forfeits its own platform only, never the others at the station.
+    needs_review = [p for p in lost if (station.code, p) in STEP_FREE_ALTERNATIVES]
     plain_loss = [p for p in lost if (station.code, p) not in STEP_FREE_ALTERNATIVES]
-    stale_note = (
-        f" A reviewed step-free alternative is on file for platform {', '.join(stale)}, "
+    needs_review_note = (
+        f" A reviewed step-free alternative is on file for platform {', '.join(needs_review)}, "
         "but the sentence it quotes is no longer on Irish Rail's page, so that platform "
         "needs reviewing again."
-        if stale
+        if needs_review
         else ""
     )
     if not plain_loss:
         return _unknown(
-            tuple(stale),
-            f"A reviewed step-free alternative is on file for platform {', '.join(stale)} "
+            tuple(needs_review),
+            f"A reviewed step-free alternative is on file for platform {', '.join(needs_review)} "
             f"at {station.name}, but the sentence it quotes is no longer on Irish Rail's "
             "page. It needs reviewing again before this can be read either way." + unlisted_note,
         )
@@ -797,5 +794,5 @@ def _served_verdict(station, serves, platforms, served, unlisted_note):
     return Verdict(
         "lost",
         tuple(plain_loss),
-        detail + _still_note(station, serves, platforms) + unlisted_note + stale_note,
+        detail + _still_note(station, serves, platforms) + unlisted_note + needs_review_note,
     )
