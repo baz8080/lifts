@@ -123,7 +123,7 @@ def _station_stats(by_station, months, now, until):
                     station_month["cells"],
                     station_month["faults"],
                     station_month["planned"],
-                    station_month["now"],
+                    station_month["listed_kinds_mask"],
                     station_month["avail"],
                 ]
                 if station_month["esc_cells"]:
@@ -290,7 +290,7 @@ def _access(outage, facts, lift_listed_too=False):
     return [result.state, result.detail]
 
 
-def _overlaps(first, second):
+def _overlaps(outage, other):
     """Were the two listed at the same time?
 
     Half-open, or both still listed: a notice first seen at the last poll is
@@ -298,10 +298,10 @@ def _overlaps(first, second):
     thing that puts it beside another notice is that both were up at that
     poll. A lift whose close is dated to that poll was not.
     """
-    return (first.first_seen < second.end and second.first_seen < first.end) or (first.ongoing and second.ongoing)
+    return (outage.first_seen < other.end and other.first_seen < outage.end) or (outage.ongoing and other.ongoing)
 
 
-def lift_listed_too(outage, outages):
+def any_lift_overlaps(outage, outages):
     """Did a lift notice at this station overlap this outage?
 
     Station-wide rather than per platform: coarser only withholds a claim.
@@ -319,7 +319,7 @@ def case_records(by_station, facts=None):
     Connolly.
     """
     return {
-        outage.id: case_record(outage, facts, lift_listed_too(outage, rows))
+        outage.id: case_record(outage, facts, any_lift_overlaps(outage, rows))
         for rows in by_station.values()
         for outage in rows
     }
@@ -344,9 +344,9 @@ def shard(outages, months, until, facts=None, records=None):
     return by_month
 
 
-def _when(instant):
-    # starts can be a year old, so every instant carries its year
-    return statusui.when(instant, year=True)
+def _when(dublin_minute):
+    # starts can be a year old, so every time printed carries its year
+    return statusui.when(dublin_minute, year=True)
 
 
 def _hours(hours):

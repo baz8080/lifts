@@ -132,35 +132,35 @@ class Replay(unittest.TestCase):
 
 class Reachability(unittest.TestCase):
     def setUp(self):
-        self.g, _ = build()
+        self.station_graph, _ = build()
 
     def test_every_platform_is_step_free_today(self):
-        reached = graph.step_free_platforms(self.g)
+        reached = graph.step_free_platforms(self.station_graph)
         self.assertEqual(sorted(reached), ["1", "2", "3"])
         self.assertEqual(reached["1"], ("way-in", "to-p1"))
         self.assertEqual(reached["2"], ("way-in", "up", "down"))
 
     def test_a_confirmed_lift_beats_a_ramp_only_the_page_vouches_for(self):
-        self.assertEqual(graph.step_free_platforms(self.g)["3"], ("way-in", "lift-to-p3"))
+        self.assertEqual(graph.step_free_platforms(self.station_graph)["3"], ("way-in", "lift-to-p3"))
 
     def test_the_route_with_the_fewest_lifts_is_the_one_described(self):
         station_graph, _ = build([line({"type": "edge", "id": "ramp-p3", "mode": "ramp", "from": "hall", "to": "p3"})])
         self.assertEqual(graph.step_free_platforms(station_graph)["3"], ("way-in", "ramp-p3"))
 
     def test_a_gate_a_wheelchair_does_not_fit_is_not_step_free(self):
-        self.assertFalse(graph.step_free(self.g.edges["side-gate"]))
-        self.assertNotIn("side-gate", graph.step_free_platforms(self.g)["3"])
+        self.assertFalse(graph.step_free(self.station_graph.edges["side-gate"]))
+        self.assertNotIn("side-gate", graph.step_free_platforms(self.station_graph)["3"])
 
     def test_removing_the_lift_loses_platform_2_and_keeps_1(self):
-        without = graph.reachable(self.g, frozenset({"up"}))
+        without = graph.reachable(self.station_graph, frozenset({"up"}))
         self.assertIn("p1", without)
         self.assertNotIn("p2", without)
 
     def test_lift_platforms_are_the_ones_a_lift_edge_touches(self):
-        self.assertEqual(graph.lift_platforms(self.g), ("2", "3"))
+        self.assertEqual(graph.lift_platforms(self.station_graph), ("2", "3"))
 
     def test_describe_route_reads_as_a_sentence(self):
-        text = graph.describe_route(self.g, ("way-in", "up", "down"))
+        text = graph.describe_route(self.station_graph, ("way-in", "up", "down"))
         self.assertEqual(
             text,
             "a level walk to the booking hall, then a lift to the footbridge, then a lift to platform 2",
@@ -169,28 +169,32 @@ class Reachability(unittest.TestCase):
 
 class Joining(unittest.TestCase):
     def setUp(self):
-        self.g, _ = build()
+        self.station_graph, _ = build()
 
     def test_by_platform(self):
-        self.assertEqual(graph.join_notice(self.g, "lift", "The lift at platform 2 is out."), (("lift-b",), ()))
+        self.assertEqual(
+            graph.join_notice(self.station_graph, "lift", "The lift at platform 2 is out."), (("lift-b",), ())
+        )
 
     def test_by_alias(self):
-        self.assertEqual(graph.join_notice(self.g, "lift", "The big lift is out of order."), (("lift-a",), ()))
+        self.assertEqual(
+            graph.join_notice(self.station_graph, "lift", "The big lift is out of order."), (("lift-a",), ())
+        )
 
     def test_a_named_platform_no_lift_touches_is_unmatched(self):
-        self.assertEqual(graph.join_notice(self.g, "lift", "The lift at platform 1 is out."), ((), ("1",)))
+        self.assertEqual(graph.join_notice(self.station_graph, "lift", "The lift at platform 1 is out."), ((), ("1",)))
 
     def test_a_platform_no_lift_touches_is_unmatched_wherever_it_is_named(self):
         for text in ("The lift at platforms 1 and 2 is out.", "The lift at platforms 2 and 1 is out."):
             with self.subTest(text):
-                self.assertEqual(graph.join_notice(self.g, "lift", text), (("lift-b",), ("1",)))
+                self.assertEqual(graph.join_notice(self.station_graph, "lift", text), (("lift-b",), ("1",)))
 
     def test_a_platform_no_lift_touches_is_unmatched_beside_an_alias(self):
         text = "The big lift at platform 1 is out."
-        self.assertEqual(graph.join_notice(self.g, "lift", text), (("lift-a",), ("1",)))
+        self.assertEqual(graph.join_notice(self.station_graph, "lift", text), (("lift-a",), ("1",)))
 
     def test_an_unlocated_notice_is_every_lift(self):
-        joined, _ = graph.join_notice(self.g, "lift", "The lift is out of service.")
+        joined, _ = graph.join_notice(self.station_graph, "lift", "The lift is out of service.")
         self.assertEqual(joined, ("lift-a", "lift-b", "lift-c"))
 
     def test_an_entrance_leg_notice_is_the_lifts_touching_an_entrance(self):

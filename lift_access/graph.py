@@ -267,7 +267,7 @@ def _served(graph, removed, before):
             if node is not None and node.kind == "platform":
                 touched.add(end)
     for node, route in before.items():
-        if graph.nodes[node].kind == "platform" and any(edge in removed for edge in route):
+        if graph.nodes[node].kind == "platform" and any(edge_id in removed for edge_id in route):
             touched.add(node)
     return frozenset(touched)
 
@@ -297,8 +297,8 @@ class Outcome(NamedTuple):
     unaffected: tuple  # platforms whose routes never used the equipment
     never: tuple  # platforms with no step-free route before either
     unmatched: tuple  # platforms the notice named that no equipment touches
-    kept: dict  # node -> route with the equipment gone, any confidence
-    confirmed: dict  # node -> route with the equipment gone, confirmed edges only
+    kept_routes: dict  # node -> route with the equipment gone, any confidence
+    confirmed_routes: dict  # node -> route with the equipment gone, confirmed edges only
 
 
 def join_notice(graph, kind, text):
@@ -326,7 +326,10 @@ def join_notice(graph, kind, text):
                 item.id
                 for item in candidates
                 if node is not None
-                and any(node in (graph.edges[edge].start, graph.edges[edge].end) for edge in graph.edges_of(item.id))
+                and any(
+                    node in (graph.edges[edge_id].start, graph.edges[edge_id].end)
+                    for edge_id in graph.edges_of(item.id)
+                )
             ]
             if hits:
                 joined.extend(h for h in hits if h not in joined)
@@ -336,8 +339,8 @@ def join_notice(graph, kind, text):
         entrances = set(graph.entrances())
         for item in candidates:
             if item.id not in joined and any(
-                graph.edges[edge].start in entrances or graph.edges[edge].end in entrances
-                for edge in graph.edges_of(item.id)
+                graph.edges[edge_id].start in entrances or graph.edges[edge_id].end in entrances
+                for edge_id in graph.edges_of(item.id)
             ):
                 joined.append(item.id)
     elif not joined:
@@ -354,12 +357,12 @@ def outcome(graph, kind, text):
     route, or by one nobody has checked, which the verdict counts as lost.
     """
     joined, unmatched = join_notice(graph, kind, text)
-    removed = frozenset(edge for item in joined for edge in graph.edges_of(item))
+    removed = frozenset(edge_id for item in joined for edge_id in graph.edges_of(item))
     platforms = graph.platforms()
     best = routes(graph)
     before = frozenset(best)
-    kept = routes(graph, removed)
-    after = frozenset(kept)
+    kept_routes = routes(graph, removed)
+    after = frozenset(kept_routes)
     touched = _served(graph, removed, best)
     confirmed_routes = routes(graph, removed, confirmed_only=True)
     confirmed = frozenset(confirmed_routes)
@@ -382,7 +385,7 @@ def outcome(graph, kind, text):
         tuple(unaffected),
         tuple(never),
         unmatched,
-        kept,
+        kept_routes,
         confirmed_routes,
     )
 
@@ -488,10 +491,10 @@ def verdict(graph, kind, text):
         return model.Verdict("unknown", named, "No survey of this station has been recorded.", leg)
     joined, unmatched = join_notice(graph, kind, text)
     if not joined:
-        have = sorted(item.id for item in graph.equipment.values() if item.kind == kind)
+        recorded_ids = sorted(item.id for item in graph.equipment.values() if item.kind == kind)
         detail = (
             f"The survey records no {kind} matching this notice"
-            + (f" ({kind}s recorded: {', '.join(have)})" if have else f" and no {kind} at all")
+            + (f" ({kind}s recorded: {', '.join(recorded_ids)})" if recorded_ids else f" and no {kind} at all")
             + ", so what it served is not established."
         )
         return model.Verdict("unknown", named, detail, leg)
@@ -501,7 +504,7 @@ def verdict(graph, kind, text):
     result = outcome(graph, kind, text)
     # The state was decided on confirmed edges only, so the route the detail
     # names for a kept platform must be one of those, not the page-only one.
-    kept, confirmed = result.kept, result.confirmed
+    kept_routes, confirmed_routes = result.kept_routes, result.confirmed_routes
     parts = []
     which = model._join([describe_equipment(graph, item) for item in joined])
     if result.lost:
@@ -514,14 +517,14 @@ def verdict(graph, kind, text):
             "while this was listed."
         )
     for label in result.unconfirmed:
-        route = describe_route(graph, kept[graph.platforms()[label]])
+        route = describe_route(graph, kept_routes[graph.platforms()[label]])
         parts.append(
             f"The survey names a way round the lift to platform {label} ({route}) that "
             "nobody has confirmed, so it is not counted and platform "
             f"{label} is read as lost too."
         )
     for label in result.alternative:
-        route = describe_route(graph, confirmed[graph.platforms()[label]])
+        route = describe_route(graph, confirmed_routes[graph.platforms()[label]])
         parts.append(f"Platform {label} kept a step-free way: {route}.")
     if result.unaffected:
         subject = _platforms(result.unaffected)
@@ -542,7 +545,7 @@ def verdict(graph, kind, text):
         parts.append(f"The notice also names {_platforms(other_named_platforms)}, which no recorded {kind} touches.")
     quoted_edges = list(result.removed)
     for label in result.unconfirmed:
-        quoted_edges.extend(kept[graph.platforms()[label]])
+        quoted_edges.extend(kept_routes[graph.platforms()[label]])
     quotes = _page_quotes(graph, quoted_edges)
     if quotes:
         parts.append("Irish Rail's page: " + model._quoted(quotes) + ".")

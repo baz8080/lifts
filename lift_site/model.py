@@ -120,7 +120,7 @@ def _local(instant):
 
 
 def _month_start(instant):
-    """The Dublin midnight that begins `dt`'s month."""
+    """The Dublin midnight that begins the month `instant` is in."""
     return _local(instant).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
@@ -396,7 +396,7 @@ def partial_days(until):
 
 
 def observed_window(year_month, until):
-    """The part of month `ym` this site actually watched."""
+    """The part of month `year_month` this site actually watched."""
     lo, hi = month_bounds(year_month)
     return max(lo, COLLECTION_START), min(hi, until)
 
@@ -559,7 +559,7 @@ def station_month(outages, year_month, now, until):
         "avail": avail,
         "grade": grade(avail),
         "ongoing": ongoing,
-        "now": listed_now,
+        "listed_kinds_mask": listed_now,
     }
 
 
@@ -585,11 +585,8 @@ def national_month(outages, year_month, now, until):
         "planned": sum(1 for outage in live if outage.planned),
         "avail": availability(sum(s["observed"] for s in per_station), sum(s["against"] for s in per_station)),
         # Still listed when the window closed: the listing outran `hi`, or is
-        # open at the horizon (where its `end` sits exactly on `hi`). A closed
-        # notice with `end == hi` came down at the poll on the boundary, so it
-        # does not count - listings are half-open like every window here.
-        # Requiring `o.ongoing and o.end == hi` alone measured "open at the
-        # horizon, in the horizon's month": 0 for every fully past month.
+        # open at the horizon, where its `end` sits exactly on `hi`. A closed
+        # notice with `end == hi` came down at the poll on the boundary.
         "ongoing": len({outage.code for outage in live if outage.end > hi or (outage.ongoing and outage.end == hi)}),
     }
 

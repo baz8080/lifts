@@ -488,45 +488,45 @@ def _escalator_platform_leg(parts, station, named, overlapped, lift_listed_too):
     # A level platform has no level change for an escalator to make, so
     # a level line at the notice's platform is the two sources
     # disagreeing, and the rule for that is to say so, not pick a side.
-    level = [
+    level_lines = [
         (platform, sentence)
         for platform, sentence in step_free_platforms(station)
         if platform in named and platform not in serves
     ]
-    level_platforms = {p for p, _ in level}
+    level_platforms = {p for p, _ in level_lines}
     # Every named platform gets one of three sentences: the lift the page
     # puts there, the level line it disagrees with, or that it has
-    # neither. `covered` is what the first two accounted for.
-    covered = set(level_platforms)
+    # neither. `accounted_for` is the platforms the first two covered.
+    accounted_for = set(level_platforms)
     if lift:
         # Phrased from the platforms the quoted sentence names, not the
         # notice's: Athy's "Lift to platform 2" beside a notice naming 1
         # and 2 must not put a lift on the way to the level platform. A
         # general claim (Bray's "Use the lift or stairs") is not put on
         # the way to a platform the same page calls level either.
-        served = platforms_named(lift)
-        if served:
-            at = tuple(p for p in named if p in served) or served
+        platforms_in_quote = platforms_named(lift)
+        if platforms_in_quote:
+            lift_reaches = tuple(p for p in named if p in platforms_in_quote) or platforms_in_quote
         else:
-            at = tuple(p for p in named if p not in level_platforms)
-        if at or not named:
-            covered.update(at)
+            lift_reaches = tuple(p for p in named if p not in level_platforms)
+        if lift_reaches or not named:
+            accounted_for.update(lift_reaches)
             parts.append(
-                f"Irish Rail's page puts a lift on the way to {_platform_phrase(at)} "
+                f"Irish Rail's page puts a lift on the way to {_platform_phrase(lift_reaches)} "
                 "as well" + (overlapped if lift_listed_too else f': "{lift}".')
             )
-    if level:
-        at = _platform_phrase(tuple(p for p, _ in level))
-        it = "it" if len(level) == 1 else "them"
+    if level_lines:
+        level_phrase = _platform_phrase(tuple(p for p, _ in level_lines))
+        it = "it" if len(level_lines) == 1 else "them"
         parts.append(
-            f"Irish Rail's page calls {at} level: {_quoted(s for _, s in level)}, "
+            f"Irish Rail's page calls {level_phrase} level: {_quoted(s for _, s in level_lines)}, "
             f"so the notice and the page disagree about {it}."
         )
-    _escalator_silent_platforms(parts, station, named, covered)
+    _escalator_silent_platforms(parts, station, named, accounted_for)
 
 
-def _escalator_silent_platforms(parts, station, named, covered):
-    silent = tuple(p for p in named if p not in covered)
+def _escalator_silent_platforms(parts, station, named, accounted_for):
+    silent = tuple(p for p in named if p not in accounted_for)
     if silent or (not named and len(parts) == 1):
         where = _platform_phrase(silent)
         if station.claims_lift:
@@ -544,15 +544,15 @@ def _escalator_silent_platforms(parts, station, named, covered):
 
 def _escalator_entrance_leg(parts, station, overlapped, lift_listed_too):
     lift = entrance_lift_sentence(station)
-    level = entrance_step_free(station)
+    level_sentence = entrance_step_free(station)
     if lift:
         parts.append(
             "Irish Rail's page puts a lift on the way into the station as well"
             + (overlapped if lift_listed_too else f': "{lift}".')
         )
-    if level:
-        parts.append(f'Irish Rail\'s page names a level way into the station: "{level}".')
-    if not lift and not level:
+    if level_sentence:
+        parts.append(f'Irish Rail\'s page names a level way into the station: "{level_sentence}".')
+    if not lift and not level_sentence:
         parts.append(
             "Irish Rail's page names no lift or level way into the station, so "
             "nothing on it says there was another way up."
