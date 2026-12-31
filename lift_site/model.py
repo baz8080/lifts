@@ -504,7 +504,7 @@ def station_month(outages, year_month, now, until):
     lo, hi = observed_window(year_month, until)
     month_lo = month_bounds(year_month)[0]
 
-    faults = planned = lifts = escalators = listed_now = 0
+    faults = planned = lifts = escalators = listed_kinds_mask = 0
     ongoing = False
     marks = {"lift": {}, "escalator": {}}
     against = set()  # lift days that count against availability
@@ -524,7 +524,7 @@ def station_month(outages, year_month, now, until):
         # only month an open notice can overlap the end of.
         if outage.ongoing and outage.end == hi:
             ongoing = True
-            listed_now |= NOW_KIND[outage.kind]
+            listed_kinds_mask |= NOW_KIND[outage.kind]
 
         kind_marks = marks[outage.kind]
         for day, day_planned, counts in day_marks(outage, lo, hi):
@@ -559,7 +559,7 @@ def station_month(outages, year_month, now, until):
         "avail": avail,
         "grade": grade(avail),
         "ongoing": ongoing,
-        "listed_kinds_mask": listed_now,
+        "listed_kinds_mask": listed_kinds_mask,
     }
 
 
@@ -584,9 +584,9 @@ def national_month(outages, year_month, now, until):
         "faults": sum(1 for outage in live if not outage.planned),
         "planned": sum(1 for outage in live if outage.planned),
         "avail": availability(sum(s["observed"] for s in per_station), sum(s["against"] for s in per_station)),
-        # Still listed when the window closed: the listing outran `hi`, or is
-        # open at the horizon, where its `end` sits exactly on `hi`. A closed
-        # notice with `end == hi` came down at the poll on the boundary.
+        # Still listed when the window closed: the listing ran past `hi`, or is
+        # open at the horizon, where its `end` is exactly `hi`. A closed notice
+        # with `end == hi` came down at that poll, so it does not count.
         "ongoing": len({outage.code for outage in live if outage.end > hi or (outage.ongoing and outage.end == hi)}),
     }
 

@@ -301,8 +301,8 @@ def _overlaps(outage, other):
     return (outage.first_seen < other.end and other.first_seen < outage.end) or (outage.ongoing and other.ongoing)
 
 
-def any_lift_overlaps(outage, outages):
-    """Did a lift notice at this station overlap this outage?
+def lift_overlaps_escalator(outage, outages):
+    """Did a lift notice at this station overlap this escalator outage? False for a lift outage.
 
     Station-wide rather than per platform: coarser only withholds a claim.
     """
@@ -319,7 +319,7 @@ def case_records(by_station, facts=None):
     Connolly.
     """
     return {
-        outage.id: case_record(outage, facts, any_lift_overlaps(outage, rows))
+        outage.id: case_record(outage, facts, lift_overlaps_escalator(outage, rows))
         for rows in by_station.values()
         for outage in rows
     }

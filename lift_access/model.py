@@ -478,7 +478,7 @@ def _platform_phrase(platforms):
     return f"platform{'s' if len(platforms) > 1 else ''} {_join(list(platforms))}"
 
 
-def _escalator_platform_leg(parts, station, named, overlapped, lift_listed_too):
+def _escalator_platform_leg(parts, station, named, overlap_note, lift_listed_too):
     serves = station.lift_platforms
     lift = lift_sentence(
         station.platform_access,
@@ -496,7 +496,7 @@ def _escalator_platform_leg(parts, station, named, overlapped, lift_listed_too):
     level_platforms = {p for p, _ in level_lines}
     # Every named platform gets one of three sentences: the lift the page
     # puts there, the level line it disagrees with, or that it has
-    # neither. `accounted_for` is the platforms the first two covered.
+    # neither. `accounted_for` holds the platforms with a lift or a level line.
     accounted_for = set(level_platforms)
     if lift:
         # Phrased from the platforms the quoted sentence names, not the
@@ -506,14 +506,14 @@ def _escalator_platform_leg(parts, station, named, overlapped, lift_listed_too):
         # the way to a platform the same page calls level either.
         platforms_in_quote = platforms_named(lift)
         if platforms_in_quote:
-            lift_reaches = tuple(p for p in named if p in platforms_in_quote) or platforms_in_quote
+            platforms_with_lift = tuple(p for p in named if p in platforms_in_quote) or platforms_in_quote
         else:
-            lift_reaches = tuple(p for p in named if p not in level_platforms)
-        if lift_reaches or not named:
-            accounted_for.update(lift_reaches)
+            platforms_with_lift = tuple(p for p in named if p not in level_platforms)
+        if platforms_with_lift or not named:
+            accounted_for.update(platforms_with_lift)
             parts.append(
-                f"Irish Rail's page puts a lift on the way to {_platform_phrase(lift_reaches)} "
-                "as well" + (overlapped if lift_listed_too else f': "{lift}".')
+                f"Irish Rail's page puts a lift on the way to {_platform_phrase(platforms_with_lift)} "
+                "as well" + (overlap_note if lift_listed_too else f': "{lift}".')
             )
     if level_lines:
         level_phrase = _platform_phrase(tuple(p for p, _ in level_lines))
@@ -542,13 +542,13 @@ def _escalator_silent_platforms(parts, station, named, accounted_for):
             )
 
 
-def _escalator_entrance_leg(parts, station, overlapped, lift_listed_too):
+def _escalator_entrance_leg(parts, station, overlap_note, lift_listed_too):
     lift = entrance_lift_sentence(station)
     level_sentence = entrance_step_free(station)
     if lift:
         parts.append(
             "Irish Rail's page puts a lift on the way into the station as well"
-            + (overlapped if lift_listed_too else f': "{lift}".')
+            + (overlap_note if lift_listed_too else f': "{lift}".')
         )
     if level_sentence:
         parts.append(f'Irish Rail\'s page names a level way into the station: "{level_sentence}".')
@@ -579,11 +579,11 @@ def _escalator_verdict(station, named, leg, lift_listed_too):
     if station is not None:
         # The flag is station-wide, so it says a lift notice was up and no more:
         # which lift is not established, and "that lift was out" would be.
-        overlapped = ", though a lift notice at this station overlapped this one."
+        overlap_note = ", though a lift notice at this station overlapped this one."
         if leg == PLATFORM_LEG:
-            _escalator_platform_leg(parts, station, named, overlapped, lift_listed_too)
+            _escalator_platform_leg(parts, station, named, overlap_note, lift_listed_too)
         elif leg == ENTRANCE_LEG:
-            _escalator_entrance_leg(parts, station, overlapped, lift_listed_too)
+            _escalator_entrance_leg(parts, station, overlap_note, lift_listed_too)
         else:
             parts.append(
                 "The notice does not say where the escalator is, so which way it served "
@@ -629,9 +629,9 @@ def _entrance_verdict(station, named):
             f'page puts a lift there too: "{quoted}", so step-free access into the '
             "station was gone while this was listed."
         )
-        level = entrance_step_free(station)
-        if level:
-            detail += f' Irish Rail\'s page also names a way in that needed no lift: "{level}".'
+        level_sentence = entrance_step_free(station)
+        if level_sentence:
+            detail += f' Irish Rail\'s page also names a way in that needed no lift: "{level_sentence}".'
         return Verdict("lost", (), detail)
     return _unknown(
         named,
