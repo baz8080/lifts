@@ -40,8 +40,8 @@ REFERER = "https://www.irishrail.ie/"
 
 DEFAULT_TIMEOUT = 15.0
 DEFAULT_RETRIES = 3
-# A 429's Retry-After is honoured up to this. A run can't wait longer, so past it the call fails.
-MAX_RETRY_AFTER_S = 30.0
+# The longest Retry-After a call waits for. Past it the call fails, and the next run tries again.
+MAX_RETRY_AFTER_S = 20
 
 
 class MessagesError(Exception):
@@ -93,7 +93,7 @@ def _decode(raw: bytes, headers) -> str:
 
 
 def _retry_after_seconds(headers) -> float | None:
-    """Retry-After as seconds. Its date form reads as no answer, and the backoff applies."""
+    """Retry-After in seconds. A date is ignored, and the backoff applies."""
     value = ((headers or {}).get("Retry-After") or "").strip()
     return float(value) if value.isdecimal() else None
 

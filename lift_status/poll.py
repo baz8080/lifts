@@ -117,7 +117,7 @@ def poll_lock(data_dir: Path):
     try:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        # Only this means held; any other error must not read as a quiet skip.
+        # Only this error means another run has the lock. Any other is reported, not skipped.
         except BlockingIOError:
             yield False
             return
@@ -161,7 +161,7 @@ def run_poll(data_dir, client: MessagesClient | None = None) -> int:
                 print("another poll run holds the lock; skipping this trigger")
                 return alert.EXIT_OK
             return _run(data_dir, client)
-    # A lock that can't be taken at all: the run did nothing, so it alerts.
+    # In practice a lock that can't be taken: _run reports its own storage errors.
     except OSError as error:
         return alert.fail(alert.storage_banner(data_dir, str(error)), alert.EXIT_STORAGE)
 

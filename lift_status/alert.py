@@ -258,8 +258,8 @@ def note_clean_run() -> None:
 
 
 def _describe(error: Exception) -> str:
-    # Never str(error): the URL is the secret (an ntfy topic), and urllib and
-    # http.client quote it, or its path, in their messages.
+    # Never str(error): urllib and http.client can quote the URL or its path.
+    # The URL is the secret, an ntfy topic.
     if isinstance(error, urllib.error.HTTPError):
         return f"HTTP {error.code}"
     reason = error.reason if isinstance(error, urllib.error.URLError) else error
