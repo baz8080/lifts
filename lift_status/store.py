@@ -379,7 +379,7 @@ class Store:
                         (observed_at, existing["id"]),
                     )
 
-        raw_grace = os.environ.get("LIFT_STATUS_GRACE_MISSES", str(DEFAULT_GRACE_MISSES))
+        raw_grace = os.environ.get("LIFT_STATUS_GRACE_MISSES") or str(DEFAULT_GRACE_MISSES)
         try:
             grace = max(1, int(raw_grace))
         except ValueError:

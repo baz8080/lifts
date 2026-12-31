@@ -177,6 +177,14 @@ class TestRunPollEndToEnd(PollTestCase):
         finally:
             handle.close()
 
+    def test_a_lock_that_cannot_be_taken_is_not_a_quiet_skip(self):
+        client = FakeClient([(200, json.dumps([make_item()]))])
+        error = OSError(errno.ENOLCK, "No locks available")
+        with mock.patch("lift_status.poll.fcntl.flock", side_effect=error):
+            code = poll.run_poll(self.data_dir, client=client)
+        self.assertEqual(code, alert.EXIT_STORAGE)
+        self.assertEqual(client.calls, 0)
+
     @unittest.skipIf(os.geteuid() == 0, "root bypasses permission checks")
     def test_unwritable_data_dir_exits_storage_code(self):
         self.data_dir.mkdir(parents=True, exist_ok=True)

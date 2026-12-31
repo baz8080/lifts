@@ -8,9 +8,12 @@ is the first one after the collector stops.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import tempfile
 import unittest
+import urllib.error
 import urllib.request
 from pathlib import Path
 from unittest import mock
@@ -153,6 +156,36 @@ class TheRepeatWindowOpensOnDelivery(QuietTestCase):
         with mock.patch.dict("os.environ", {"LIFT_STATUS_ALERT_WEBHOOK": ""}):
             self.assertFalse(alert.notify(BANNER))
         self.assertFalse(self.marker.exists())
+
+
+class AFailedDeliveryKeepsTheUrlSecret(QuietTestCase):
+    def _notify(self, url):
+        stderr = io.StringIO()
+        with (
+            mock.patch.dict("os.environ", {"LIFT_STATUS_ALERT_WEBHOOK": url}),
+            contextlib.redirect_stderr(stderr),
+        ):
+            self.assertFalse(alert.notify(BANNER, dedup=False))
+        return stderr.getvalue()
+
+    def test_a_url_missing_its_scheme_does_not_raise(self):
+        self.assertIn("check the URL's form", self._notify("ntfy.example/topic"))
+
+    def test_a_failed_delivery_does_not_print_the_url(self):
+        for url in (
+            "ntfy.example/0f3c9a1e-secret",
+            # a stray space: http.client quotes the path alone
+            "http://127.0.0.1:9/0f3c9a1e-secret x",
+            "http://127.0.0.1:9/0f3c9a1e-secret",
+        ):
+            with self.subTest(url=url):
+                printed = self._notify(url)
+                self.assertIn("alert webhook failed: ", printed)
+                self.assertNotIn("secret", printed)
+
+    def test_a_reason_given_as_text_is_named_by_its_error(self):
+        error = urllib.error.URLError("unknown url type: secret")
+        self.assertEqual(alert._describe(error), "URLError")
 
 
 class TheMarkerLivesInTheDataDirTheCollectorWasGiven(QuietTestCase):

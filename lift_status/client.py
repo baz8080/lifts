@@ -40,6 +40,8 @@ REFERER = "https://www.irishrail.ie/"
 
 DEFAULT_TIMEOUT = 15.0
 DEFAULT_RETRIES = 3
+# The longest Retry-After a call waits for. Past it the call fails, and the next run tries again.
+MAX_RETRY_AFTER_S = 20
 
 
 class MessagesError(Exception):
@@ -65,7 +67,15 @@ class AuthError(MessagesError):
 
 
 class TransientError(MessagesError):
-    """Network failure, timeout, or 5xx. Retried with backoff."""
+    """Network failure, timeout, 429 or 5xx. Retried with backoff."""
+
+
+class RateLimited(TransientError):
+    """HTTP 429. `retry_after_s` is the wait the server asked for, where it named one in seconds."""
+
+    def __init__(self, message: str, status: int | None = None, retry_after_s: float | None = None):
+        super().__init__(message, status=status)
+        self.retry_after_s = retry_after_s
 
 
 class ApiError(MessagesError):
@@ -80,6 +90,25 @@ def _decode(raw: bytes, headers) -> str:
     if "gzip" in encoding:
         raw = gzip.decompress(raw)
     return raw.decode("utf-8")
+
+
+def _retry_after_seconds(headers) -> float | None:
+    """Retry-After in seconds. A date is ignored, and the backoff applies."""
+    value = ((headers or {}).get("Retry-After") or "").strip()
+    return float(value) if value.isdecimal() else None
+
+
+def _seconds_before_retry(error: TransientError, attempt: int) -> float | None:
+    """How long to wait before the next attempt, or None when the server asked for too long."""
+    # Jitter so a Pi rebooting mid-incident doesn't sync up
+    # with anything else retrying against the same endpoint.
+    backoff = 2**attempt + random.random()
+    asked = error.retry_after_s if isinstance(error, RateLimited) else None
+    if asked is None:
+        return backoff
+    if asked > MAX_RETRY_AFTER_S:
+        return None
+    return max(backoff, asked)
 
 
 class MessagesClient:
@@ -130,6 +159,12 @@ class MessagesClient:
                 exc.close()
             if exc.code in (401, 403):
                 raise AuthError(f"{exc.code} rejected key {self.masked_key}: {body}", status=exc.code) from exc
+            if exc.code == 429:
+                raise RateLimited(
+                    f"429 from {self.url}: {body}",
+                    status=exc.code,
+                    retry_after_s=_retry_after_seconds(exc.headers),
+                ) from exc
             if exc.code >= 500:
                 raise TransientError(f"{exc.code} from {self.url}: {body}", status=exc.code) from exc
             raise ApiError(f"{exc.code} from {self.url}: {body}", status=exc.code) from exc
@@ -157,10 +192,11 @@ class MessagesClient:
                 return self._request()
             except TransientError as exc:
                 last = exc
+                wait = _seconds_before_retry(exc, attempt)
+                if wait is None:
+                    break
                 if attempt < self.retries - 1:
-                    # Jitter so a Pi rebooting mid-incident doesn't sync up
-                    # with anything else retrying against the same endpoint.
-                    self._sleep(2**attempt + random.random())
+                    self._sleep(wait)
         raise last  # type: ignore[misc]
 
     def get_messages(self) -> list:

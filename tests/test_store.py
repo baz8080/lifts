@@ -1,9 +1,12 @@
+import contextlib
+import io
 import itertools
 import json
 import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from lift_status.store import Store, append_raw, utc_now_iso
 from tests.helpers import QuietTestCase, make_item
@@ -133,6 +136,12 @@ class TestDiffAndUpdateMessages(StoreTestCase):
             self.assertEqual(msg["closed_at_utc"], "2026-08-08T12:30:00Z")
         finally:
             del os.environ["LIFT_STATUS_GRACE_MISSES"]
+
+    def test_an_empty_grace_is_the_default_and_warns_of_nothing(self):
+        stderr = io.StringIO()
+        with mock.patch.dict(os.environ, {"LIFT_STATUS_GRACE_MISSES": ""}), contextlib.redirect_stderr(stderr):
+            self._run([make_item()], observed_at="2026-08-08T12:00:00Z")
+        self.assertEqual(stderr.getvalue(), "")
 
     def test_flap_within_grace_resets_and_never_closes(self):
         os.environ["LIFT_STATUS_GRACE_MISSES"] = "2"

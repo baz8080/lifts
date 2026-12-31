@@ -16,6 +16,7 @@ import os
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -256,6 +257,20 @@ def note_clean_run() -> None:
         _write_marker({**state, "clean_runs": clean_runs})
 
 
+def _describe(error: Exception) -> str:
+    # Never str(error): urllib and http.client can quote the URL or its path.
+    # The URL is the secret, an ntfy topic.
+    if isinstance(error, urllib.error.HTTPError):
+        return f"HTTP {error.code}"
+    reason = error.reason if isinstance(error, urllib.error.URLError) else error
+    if isinstance(reason, OSError):
+        return f"{type(reason).__name__}: {reason.strerror or 'no detail'}"
+    if isinstance(reason, ValueError):
+        return f"{type(reason).__name__} (check the URL's form)"
+    # A URLError's reason can be a bare string, which may quote the URL.
+    return type(reason if isinstance(reason, Exception) else error).__name__
+
+
 def notify(message: str, dedup: bool = True, kind: str | None = None) -> bool:
     """Push to LIFT_STATUS_ALERT_WEBHOOK. Returns whether it was delivered.
 
@@ -282,7 +297,7 @@ def notify(message: str, dedup: bool = True, kind: str | None = None) -> bool:
             _mark_delivered(kind)
         return True
     except Exception as exc:  # pragma: no cover - never let alerting break the run
-        print(f"warning: alert webhook failed: {exc}", file=sys.stderr)
+        print(f"warning: alert webhook failed: {_describe(exc)}", file=sys.stderr)
         return False
 
 

@@ -28,9 +28,9 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-exec sudo -u "$SERVICE_USER" env \
-    LIFT_STATUS_DATA_DIR="$DATA_DIR" \
-    ${LIFT_STATUS_ALERT_WEBHOOK:+LIFT_STATUS_ALERT_WEBHOOK="$LIFT_STATUS_ALERT_WEBHOOK"} \
-    ${LIFT_STATUS_API_KEY:+LIFT_STATUS_API_KEY="$LIFT_STATUS_API_KEY"} \
-    ${LIFT_STATUS_GRACE_MISSES:+LIFT_STATUS_GRACE_MISSES="$LIFT_STATUS_GRACE_MISSES"} \
+# In the environment, and through runuser: ps shows arguments to everyone, and
+# sudo writes the settings it is given to the auth log, kept variables included.
+export LIFT_STATUS_DATA_DIR="$DATA_DIR" LIFT_STATUS_ALERT_WEBHOOK LIFT_STATUS_API_KEY \
+    LIFT_STATUS_GRACE_MISSES
+exec runuser -u "$SERVICE_USER" -- \
     sh -c 'cd "$1" && shift && exec python3 -m lift_status "$@"' _ "$PREFIX" "$@"
