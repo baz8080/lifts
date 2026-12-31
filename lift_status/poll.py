@@ -117,7 +117,8 @@ def poll_lock(data_dir: Path):
     try:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
+        # Only this means held; any other error must not read as a quiet skip.
+        except BlockingIOError:
             yield False
             return
         yield True
@@ -154,11 +155,15 @@ def run_poll(data_dir, client: MessagesClient | None = None) -> int:
     if not client.api_key:
         return alert.fail(alert.missing_key_banner(), alert.EXIT_AUTH)
 
-    with poll_lock(data_dir) as acquired:
-        if not acquired:
-            print("another poll run holds the lock; skipping this trigger")
-            return alert.EXIT_OK
-        return _run(data_dir, client)
+    try:
+        with poll_lock(data_dir) as acquired:
+            if not acquired:
+                print("another poll run holds the lock; skipping this trigger")
+                return alert.EXIT_OK
+            return _run(data_dir, client)
+    # A lock that can't be taken at all: the run did nothing, so it alerts.
+    except OSError as error:
+        return alert.fail(alert.storage_banner(data_dir, str(error)), alert.EXIT_STORAGE)
 
 
 def _run(data_dir: Path, client: MessagesClient) -> int:

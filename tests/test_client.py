@@ -3,15 +3,15 @@ import unittest
 import urllib.error
 from unittest import mock
 
-from lift_status.client import AuthError, MessagesClient, TransientError
+from lift_status.client import MAX_RETRY_AFTER_S, AuthError, MessagesClient, RateLimited, TransientError
 
 
-def _http_error(code, body=b"{}"):
+def _http_error(code, body=b"{}", headers=None):
     return urllib.error.HTTPError(
         url="https://connect.irishrail.ie/realtime/messages",
         code=code,
         msg="error",
-        hdrs={},
+        hdrs=headers or {},
         fp=io.BytesIO(body),
     )
 
@@ -118,6 +118,42 @@ class TestMessagesClient(unittest.TestCase):
                 with self.assertRaises(TransientError):
                     client.get_messages_raw()
             self.assertEqual(urlopen.call_count, 2)
+
+
+def _rate_limited(retry_after=None):
+    return _http_error(429, headers={} if retry_after is None else {"Retry-After": retry_after})
+
+
+class TestRateLimit(unittest.TestCase):
+    def setUp(self):
+        self.waits = []
+        self.client = MessagesClient(retries=3, sleep=self.waits.append)
+
+    def _get(self, *responses):
+        with mock.patch("urllib.request.urlopen", side_effect=responses):
+            return self.client.get_messages_raw()
+
+    def test_a_429_is_tried_again_after_the_wait_the_server_asked_for(self):
+        self.assertEqual(self._get(_rate_limited("7"), FakeResponse(b"[]")), (200, "[]"))
+        self.assertEqual(self.waits, [7.0])
+
+    def test_a_429_that_names_no_wait_backs_off_like_any_transient_failure(self):
+        with self.assertRaises(RateLimited) as caught:
+            self._get(_rate_limited(), _rate_limited(), _rate_limited())
+        self.assertEqual(caught.exception.status, 429)
+        first_wait, second_wait = self.waits
+        self.assertTrue(1 <= first_wait < 2 and 2 <= second_wait < 3)
+
+    def test_a_429_that_asks_for_longer_than_a_run_can_wait_fails_at_once(self):
+        with self.assertRaises(TransientError):
+            self._get(_rate_limited(str(int(MAX_RETRY_AFTER_S) + 1)))
+        self.assertEqual(self.waits, [])
+
+    def test_a_retry_after_that_is_not_whole_seconds_is_read_as_no_answer(self):
+        for retry_after in ("Wed, 31 Dec 2026 09:00:00 GMT", "\u00b2"):
+            with self.subTest(retry_after=retry_after), self.assertRaises(RateLimited) as caught:
+                self._get(*[_rate_limited(retry_after) for _ in range(3)])
+            self.assertIsNone(caught.exception.retry_after_s)
 
 
 if __name__ == "__main__":
