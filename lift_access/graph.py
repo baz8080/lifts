@@ -304,10 +304,11 @@ class Outcome(NamedTuple):
 def join_notice(graph, kind, text):
     """(equipment ids, unmatched platform labels) for the machine a notice names.
 
-    By alias first, then by the platform the notice names, then by the leg: an
-    entrance-leg notice is every machine touching an entrance, and a notice that
-    names nowhere is every machine of its kind. A platform the notice names that
-    no equipment touches is returned rather than guessed at.
+    By alias, plus the machines at each platform the notice names. With no
+    platform named, an entrance-leg notice adds every machine touching an
+    entrance, and a notice that matches nothing else is every machine of its
+    kind. A platform the notice names that no equipment touches is returned
+    rather than guessed at.
     """
     body = model.plain(text).lower() if text else ""
     named = model.affected_platforms(text)
