@@ -524,7 +524,7 @@ def _escalator_platform_sentences(station, named, overlap_note, lift_listed_too)
             f"Irish Rail's page calls {level_phrase} level: {_quoted(s for _, s in level_lines)}, "
             f"so the notice and the page disagree about {it}."
         )
-    # A notice that names no platform has its answer once the page's lift is quoted.
+    # A notice that names no platform has its answer once the page's lift is mentioned.
     if sentences and not named:
         return sentences
     return sentences + _escalator_silent_sentences(station, named, accounted_for)
@@ -765,7 +765,7 @@ def _served_verdict(station, serves, platforms, served, unlisted_note):
             f'Irish Rail\'s page names another step-free way here: "{quoted}".' + unlisted_note,
         )
 
-    # A stale review loses its own platform only, not the others at the station.
+    # A stale review leaves only its own platform undecided, not the others at the station.
     needs_review = [p for p in lost if (station.code, p) in STEP_FREE_ALTERNATIVES]
     plain_loss = [p for p in lost if (station.code, p) not in STEP_FREE_ALTERNATIVES]
     needs_review_note = (
