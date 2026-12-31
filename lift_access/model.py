@@ -479,7 +479,7 @@ def _platform_phrase(platforms):
 
 
 def _escalator_platform_sentences(station, named, overlap_note, lift_listed_too):
-    """What the page puts on the way to the platforms the notice named, one sentence for each kind of answer."""
+    """What the page says about the way to the platforms the notice named."""
     sentences = []
     serves = station.lift_platforms
     lift = lift_sentence(
@@ -524,16 +524,16 @@ def _escalator_platform_sentences(station, named, overlap_note, lift_listed_too)
             f"Irish Rail's page calls {level_phrase} level: {_quoted(s for _, s in level_lines)}, "
             f"so the notice and the page disagree about {it}."
         )
-    page_names_another_way = bool(sentences)
-    return sentences + _escalator_silent_sentences(station, named, accounted_for, page_names_another_way)
+    # A notice that names no platform has its answer once the page's lift is quoted.
+    if sentences and not named:
+        return sentences
+    return sentences + _escalator_silent_sentences(station, named, accounted_for)
 
 
-def _escalator_silent_sentences(station, named, accounted_for, page_names_another_way):
-    """The sentence for the platforms the page names no lift or level way to, in a list, or an empty list."""
+def _escalator_silent_sentences(station, named, accounted_for):
+    """One sentence saying the page names no other way up. No sentence when every named platform has its answer."""
     silent = tuple(p for p in named if p not in accounted_for)
     if named and not silent:
-        return []
-    if not named and page_names_another_way:
         return []
     where = _platform_phrase(silent)
     if station.claims_lift:
@@ -548,7 +548,7 @@ def _escalator_silent_sentences(station, named, accounted_for, page_names_anothe
 
 
 def _escalator_entrance_sentences(station, overlap_note, lift_listed_too):
-    """What the page puts on the way into the station."""
+    """What the page says about the way into the station."""
     sentences = []
     lift = entrance_lift_sentence(station)
     level_sentence = entrance_step_free(station)
@@ -765,7 +765,7 @@ def _served_verdict(station, serves, platforms, served, unlisted_note):
             f'Irish Rail\'s page names another step-free way here: "{quoted}".' + unlisted_note,
         )
 
-    # A stale review forfeits its own platform only, never the others at the station.
+    # A stale review loses its own platform only, not the others at the station.
     needs_review = [p for p in lost if (station.code, p) in STEP_FREE_ALTERNATIVES]
     plain_loss = [p for p in lost if (station.code, p) not in STEP_FREE_ALTERNATIVES]
     needs_review_note = (
