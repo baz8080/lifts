@@ -478,7 +478,9 @@ def _platform_phrase(platforms):
     return f"platform{'s' if len(platforms) > 1 else ''} {_join(list(platforms))}"
 
 
-def _escalator_platform_leg(parts, station, named, overlap_note, lift_listed_too):
+def _escalator_platform_sentences(station, named, overlap_note, lift_listed_too):
+    """What the page puts on the way to the platforms the notice named, one sentence for each kind of answer."""
+    sentences = []
     serves = station.lift_platforms
     lift = lift_sentence(
         station.platform_access,
@@ -511,52 +513,58 @@ def _escalator_platform_leg(parts, station, named, overlap_note, lift_listed_too
             platforms_with_lift = tuple(p for p in named if p not in level_platforms)
         if platforms_with_lift or not named:
             accounted_for.update(platforms_with_lift)
-            parts.append(
+            sentences.append(
                 f"Irish Rail's page puts a lift on the way to {_platform_phrase(platforms_with_lift)} "
                 "as well" + (overlap_note if lift_listed_too else f': "{lift}".')
             )
     if level_lines:
         level_phrase = _platform_phrase(tuple(p for p, _ in level_lines))
         it = "it" if len(level_lines) == 1 else "them"
-        parts.append(
+        sentences.append(
             f"Irish Rail's page calls {level_phrase} level: {_quoted(s for _, s in level_lines)}, "
             f"so the notice and the page disagree about {it}."
         )
-    _escalator_silent_platforms(parts, station, named, accounted_for)
+    page_names_another_way = bool(sentences)
+    return sentences + _escalator_silent_sentences(station, named, accounted_for, page_names_another_way)
 
 
-def _escalator_silent_platforms(parts, station, named, accounted_for):
+def _escalator_silent_sentences(station, named, accounted_for, page_names_another_way):
+    """The sentence for the platforms the page names no lift or level way to, in a list, or an empty list."""
     silent = tuple(p for p in named if p not in accounted_for)
-    if silent or (not named and len(parts) == 1):
-        where = _platform_phrase(silent)
-        if station.claims_lift:
-            parts.append(
-                f"Irish Rail's page names no lift or level way to {where}, so "
-                "nothing on it says there was another way up."
-            )
-        else:
-            parts.append(
-                f"Irish Rail's page names no lift at {station.name}"
-                + (f" and no level way to {where}" if named else "")
-                + ", so nothing on it says there was another way up."
-            )
+    if named and not silent:
+        return []
+    if not named and page_names_another_way:
+        return []
+    where = _platform_phrase(silent)
+    if station.claims_lift:
+        return [
+            f"Irish Rail's page names no lift or level way to {where}, so nothing on it says there was another way up."
+        ]
+    return [
+        f"Irish Rail's page names no lift at {station.name}"
+        + (f" and no level way to {where}" if named else "")
+        + ", so nothing on it says there was another way up."
+    ]
 
 
-def _escalator_entrance_leg(parts, station, overlap_note, lift_listed_too):
+def _escalator_entrance_sentences(station, overlap_note, lift_listed_too):
+    """What the page puts on the way into the station."""
+    sentences = []
     lift = entrance_lift_sentence(station)
     level_sentence = entrance_step_free(station)
     if lift:
-        parts.append(
+        sentences.append(
             "Irish Rail's page puts a lift on the way into the station as well"
             + (overlap_note if lift_listed_too else f': "{lift}".')
         )
     if level_sentence:
-        parts.append(f'Irish Rail\'s page names a level way into the station: "{level_sentence}".')
+        sentences.append(f'Irish Rail\'s page names a level way into the station: "{level_sentence}".')
     if not lift and not level_sentence:
-        parts.append(
+        sentences.append(
             "Irish Rail's page names no lift or level way into the station, so "
             "nothing on it says there was another way up."
         )
+    return sentences
 
 
 def _escalator_verdict(station, named, leg, lift_listed_too):
@@ -581,9 +589,9 @@ def _escalator_verdict(station, named, leg, lift_listed_too):
         # which lift is not established, and "that lift was out" would be.
         overlap_note = ", though a lift notice at this station overlapped this one."
         if leg == PLATFORM_LEG:
-            _escalator_platform_leg(parts, station, named, overlap_note, lift_listed_too)
+            parts += _escalator_platform_sentences(station, named, overlap_note, lift_listed_too)
         elif leg == ENTRANCE_LEG:
-            _escalator_entrance_leg(parts, station, overlap_note, lift_listed_too)
+            parts += _escalator_entrance_sentences(station, overlap_note, lift_listed_too)
         else:
             parts.append(
                 "The notice does not say where the escalator is, so which way it served "

@@ -960,6 +960,27 @@ class WhoAnEscalatorOutageAffected(unittest.TestCase):
         self.assertIn("calls platform 1 level", result.detail)
         self.assertIn("names no lift or level way to platform 3", result.detail)
 
+    def test_the_silent_platform_comes_after_what_the_page_does_say(self):
+        result = self.verdict("ATHY", "The escalators at platforms 1 and 3 are out.")
+        self.assertLess(
+            result.detail.index("calls platform 1 level"),
+            result.detail.index("names no lift or level way to platform 3"),
+        )
+
+    def test_a_notice_with_no_platform_number_quotes_the_lift_line_and_stops(self):
+        result = self.verdict("HZLCH", "The escalator to the platforms is out of service.")
+        self.assertEqual((result.leg, result.platforms), (model.PLATFORM_LEG, ()))
+        self.assertIn("puts a lift on the way to the platforms as well", result.detail)
+        self.assertNotIn("another way up", result.detail)
+
+    def test_a_notice_with_no_platform_number_at_a_station_with_no_lift_says_the_page_is_silent(self):
+        result = self.verdict("DRMOD", "The escalator to the platforms is out of service.")
+        self.assertEqual((result.leg, result.platforms), (model.PLATFORM_LEG, ()))
+        self.assertIn(
+            f"names no lift at {station('DRMOD').name}, so nothing on it says there was another way up.",
+            result.detail,
+        )
+
     def test_one_level_sentence_is_quoted_once_for_many_platforms(self):
         result = self.verdict("BRAY", "The escalators at platforms 1 and 2 are out.")
         self.assertIn(
