@@ -13,7 +13,7 @@ from typing import NamedTuple
 from . import model
 from .questionnaire import quote_block
 
-# GitHub refuses a pull request body over 65,536 characters.
+# GitHub refuses a body over 65,536 characters. The gap is for the link the workflow adds.
 BODY_LIMIT = 60_000
 
 
@@ -62,7 +62,7 @@ def _presence(old_station, new_station):
 
 def _field_changes(old_station, new_station):
     old_fields, new_fields = _fields_the_site_uses(old_station), _fields_the_site_uses(new_station)
-    labels = old_fields or new_fields  # the same, unless one side has no such station
+    labels = old_fields or new_fields  # both the same, unless a station was added or removed
     return [
         FieldChange(label, old_fields.get(label), new_fields.get(label))
         for label in labels
@@ -77,7 +77,7 @@ def _fields_the_site_uses(station):
         "Name": station.name,
         "Page address": station.slug,
         **model.access_legs(station),
-        # The station page shows this with no notice up, so no verdict would show it going.
+        # The station page shows this even when no lift is out, so the verdicts would miss it.
         "Step-free way without the lift": model.step_free_note(station) or "",
     }
 
@@ -87,10 +87,10 @@ def _verdict_changes(code, old_facts, new_facts, station_notices):
     head_by_wording = {(kind, text): head for kind, head, text in station_notices}
     verdict_changes = []
     for (kind, text), head in head_by_wording.items():
-        before = old_facts.verdict(code, kind, text)
-        after = new_facts.verdict(code, kind, text)
+        before = old_facts.verdict(code, kind, text).detail
+        after = new_facts.verdict(code, kind, text).detail
         if before != after:
-            verdict_changes.append(VerdictChange(head, before.detail, after.detail))
+            verdict_changes.append(VerdictChange(head, before, after))
     return verdict_changes
 
 
@@ -107,7 +107,7 @@ def render(station_changes):
     for position, change in enumerate(station_changes):
         section = _render_station(change)
         if len(body) + len(section) > BODY_LIMIT:
-            return f"{body}\nStations that changed but didn't fit here: {len(station_changes) - position}.\n"
+            return f"{body}\nMore stations changed but didn't fit here: {len(station_changes) - position}.\n"
         body += section
     return body
 

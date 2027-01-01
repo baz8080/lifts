@@ -152,6 +152,7 @@ def print_changes(args):
         print("changes needs two station snapshots to compare", file=sys.stderr)
         return 1
     if not (Path(args.data_dir) / DB_FILENAME).exists():
+        # Without it every verdict change would be missed in silence.
         print("changes needs the database; run lift_status rebuild first", file=sys.stderr)
         return 1
     old_facts, new_facts = (snapshot.load_file(path) for path in paths[-2:])
@@ -397,7 +398,7 @@ def main(argv=None) -> int:
     report_cmd.add_argument("--all", action="store_true", help="also print every station that claims a lift")
     report_cmd.set_defaults(run=report)
 
-    changes_cmd = sub.add_parser("changes", help="show what changed in the newest snapshot, if the site uses it")
+    changes_cmd = sub.add_parser("changes", help="show what changed since the last snapshot that the site uses")
     changes_cmd.set_defaults(run=print_changes)
 
     golden_cmd = sub.add_parser("golden", help="regenerate tests/fixtures/access-golden.json and print what moved")

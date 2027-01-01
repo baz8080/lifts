@@ -763,32 +763,34 @@ the 30-minute poll loop.
 ### A PR only when it matters (2027-01-01)
 
 Barry's decision. The refresh used to open a PR every month, asking for the
-verdict report to be read first. A reworded station page can move a verdict, so
-someone should read it before it goes in. But the PR was one new 9 MB file with nothing to
-compare it to, and the report lists every verdict without saying which moved.
+verdict report to be read first. A reworded station page can change a verdict, so
+someone should read it before it goes in. But the PR was one new 9 MB file with
+nothing to compare it to, and the report lists every verdict without saying which
+changed.
 
 Measured over the first six snapshots: irishrail.ie reorders its payload between
-fetches, so the file differed every time. The site would have noticed two of the
-five refreshes:
+fetches, so the file was different every time. Only two of the five refreshes
+changed anything the site uses:
 
-- October: Boyle's page began to mention lifts. One verdict moved from `unknown`
+- October: Boyle's page began to mention lifts. One verdict went from `unknown`
   to `lost`.
-- December: Claremorris's entrance wording changed. No verdict moved.
+- December: Claremorris's entrance wording changed. No verdict did.
 
 The October PR waited until 15 December. Boyle's lift notice had gone by then, so
 the site never showed the right verdict while the lift was out.
 
 So `lift_access changes` compares the two newest snapshots. It looks at each
-station's name, page address, two access texts, step-free way and verdicts. It
-also looks for stations added or removed. What it prints is the PR's
-description. If it prints nothing, the snapshot goes straight to `lifts-data`
-`main`, so there is still one for every month.
+station's name, page address, directions into the station and to the platforms,
+step-free way round the lift, and verdicts. It also looks for stations added or
+removed. What it prints is the PR's description. If it prints nothing, the
+snapshot goes straight to `lifts-data` `main`, so every month still has one.
 
-Each comparison is with the last merged snapshot. A PR left open is reported
-again the next month, in a newer PR that covers both.
+Each comparison is with the last merged snapshot. If a PR is still open the next
+month, a newer PR covers both months.
 
-A readable PR every month was turned down: three of the five had nothing to
-read. So was stopping the refresh: Boyle's verdict would have stayed wrong.
+Turned down: a readable PR every month, because three of the five would have been
+empty. Also turned down: stopping the refresh, because Boyle's verdict would have
+stayed wrong.
 
 ## Reading the report
 
@@ -796,4 +798,4 @@ read. So was stopping the refresh: Boyle's verdict would have stayed wrong.
 beside the prose it came from, and `--all` prints every station that claims a
 lift. It is the only real check on a derivation built out of somebody's
 hand-written sentences, and it is how the Hazelhatch reading was caught. Read it
-when a refresh changes anything.
+when a refresh opens a PR.

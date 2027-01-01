@@ -36,7 +36,7 @@ jobs:
         run: uv run python -m lift_access --data-dir lifts-data refresh
 
       # The report prints every verdict beside the prose it came from. The list of
-      # changes is empty when nothing the site uses has changed.
+      # changes is what a PR shows its reader.
       - name: Report what the snapshot says and what changed
         # Explicit `bash` for its pipefail: the default shell has none, so `tee`
         # would swallow a non-zero exit from `report` and pass the step.
@@ -51,8 +51,7 @@ jobs:
           name: station-access-report
           path: report.txt
 
-      # A reworded station page can move a verdict, so that waits for a review.
-      # If nothing the site uses has changed, the snapshot goes straight to main.
+      # A reworded station page can change a verdict, so someone reads it first.
       - name: Save the snapshot, with a PR if the site would change
         working-directory: lifts-data
         env:
@@ -68,11 +67,11 @@ jobs:
             # The collector may have pushed since the checkout.
             git pull --rebase origin main
             git push origin HEAD:main
-            exit 0
+          else
+            branch="stations-$(date -u +%Y%m%d)"
+            git checkout -b "$branch"
+            git commit -m "Add this month's changed station pages"
+            git push -u origin "$branch"
+            printf '\n[Every verdict, in full](%s#artifacts) (kept for 90 days)\n' "$RUN_URL" >> ../changes.md
+            gh pr create --title "Check the station pages Irish Rail changed" --body-file ../changes.md
           fi
-          branch="stations-$(date -u +%Y%m%d)"
-          git checkout -b "$branch"
-          git commit -m "Add this month's changed station pages"
-          git push -u origin "$branch"
-          printf '\n[Every verdict, in full](%s#artifacts) (kept for 90 days)\n' "$RUN_URL" >> ../changes.md
-          gh pr create --title "Check the station pages Irish Rail changed" --body-file ../changes.md

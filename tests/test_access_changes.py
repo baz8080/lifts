@@ -90,7 +90,7 @@ class WritingThePullRequest(unittest.TestCase):
         change = changes.StationChange("Boyle", "kept", [field], [])
         body = changes.render([change] * 3)
         self.assertLess(len(body), 65_536)
-        self.assertIn("Stations that changed but didn't fit here: 2.", body)
+        self.assertIn("More stations changed but didn't fit here: 2.", body)
 
 
 class TheChangesCommand(QuietTestCase):
