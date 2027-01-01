@@ -3,7 +3,9 @@
 `refresh` fetches the station facts and writes the snapshot they are derived
 from. `report` prints what the current snapshot says, station by station, beside
 the prose it came from - which is the only real check on a derivation built out
-of somebody's hand-written sentences. Read it before publishing.
+of somebody's hand-written sentences. Read it before publishing. `changes` prints
+what the newest snapshot changed, and nothing at all when the site would not
+notice; the monthly workflow opens a pull request only when it prints something.
 
 The survey commands work the observation log under <data-dir>/survey:
 `questionnaire` writes the form for a station, `seed` drafts its first lines
@@ -24,7 +26,7 @@ from pathlib import Path
 
 from lift_status.store import DB_FILENAME, DEFAULT_DATA_DIR
 
-from . import fetch, golden, model, prose, questionnaire, seed, snapshot, survey
+from . import changes, fetch, golden, model, prose, questionnaire, seed, snapshot, survey
 from . import graph as graph_module
 from . import gtfs as gtfs_module
 
@@ -136,6 +138,18 @@ def report(args):
             )
             print(f"\n  {code:6} {station.name}  (lift at: {serves})")
             print(f"    {station.platform_access[:200]}")
+    return 0
+
+
+def print_changes(args):
+    paths = fetch.dated_snapshots(Path(args.data_dir) / SNAPSHOT_DIR, STATIONS_PREFIX)
+    db_path = Path(args.data_dir) / DB_FILENAME
+    if len(paths) < 2 or not db_path.exists():
+        print("changes needs two station snapshots and a rebuilt database", file=sys.stderr)
+        return 1
+    old_facts, new_facts = snapshot.load_file(paths[-2]), snapshot.load_file(paths[-1])
+    station_changes = changes.compare(old_facts, new_facts, golden.notices(db_path))
+    print(changes.render(station_changes), end="")
     return 0
 
 
@@ -375,6 +389,9 @@ def main(argv=None) -> int:
     report_cmd = sub.add_parser("report", help="print what the current snapshot says")
     report_cmd.add_argument("--all", action="store_true", help="also print every station that claims a lift")
     report_cmd.set_defaults(run=report)
+
+    changes_cmd = sub.add_parser("changes", help="print what the newest snapshot changed that the site reads")
+    changes_cmd.set_defaults(run=print_changes)
 
     golden_cmd = sub.add_parser("golden", help="regenerate tests/fixtures/access-golden.json and print what moved")
     golden_cmd.set_defaults(run=write_golden)

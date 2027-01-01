@@ -757,10 +757,34 @@ one per line, `sort_keys=True`, the shape `store.append_raw` uses. 7.8 MB plain,
 which git stores at about 2 MB and which greps and diffs. Never edited; the
 derivation is always recomputed from it.
 
-Refreshed monthly by `.github/workflows/stations.yml`, which opens a PR rather
-than pushing: a reworded station page can move a verdict from "no step-free
-access" to "unknown" and back, and that is not a change to land unread. Never on
-the Pi, never in the 30-minute poll loop.
+Refreshed monthly by `.github/workflows/stations.yml`. Never on the Pi, never in
+the 30-minute poll loop.
+
+### A PR only when it matters (2027-01-01)
+
+Barry's decision. The refresh used to open a PR every month, asking for the
+verdict report to be read first. A reworded station page can move a verdict, and
+that should not land unread. But the PR was one new 9 MB file with nothing to
+compare it to, and the report lists every verdict without saying which moved.
+
+Measured over the first six snapshots: irishrail.ie reorders its payload between
+fetches, so the file differed every time. The site would have noticed two of the
+five refreshes:
+
+- October: Boyle's page began to mention lifts. One verdict moved from `unknown`
+  to `lost`.
+- December: Claremorris's entrance wording changed. No verdict moved.
+
+The October PR waited until 15 December. Boyle's lift notice had gone by then, so
+the site never showed the right verdict while the lift was out.
+
+So `lift_access changes` compares the two newest snapshots on a station's name,
+page address, two access texts and verdicts, and on stations added or removed.
+If it prints something, that is the PR's description. If not, the snapshot goes
+straight to `lifts-data` `main`, which keeps the dated record complete.
+
+Turned down: a readable PR every month, because three of the five had nothing to
+read; and stopping the refresh, because Boyle's verdict would have stayed wrong.
 
 ## Reading the report
 

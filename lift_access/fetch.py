@@ -167,8 +167,7 @@ def fetch_stations(log=print, attempts=3):
 def write_snapshot(path, records, fetched_at=None):
     """One JSONL file, sorted, `sort_keys=True`, in the shape `store.append_raw` uses.
 
-    Sorted so that two refreshes of unchanged data produce an identical file and
-    the scheduled job opens no PR.
+    Sorted so that the order the stations were fetched in never shows in a diff.
     """
     fetched_at = fetched_at or _now()
     lines = sorted(json.dumps({"fetched_at_utc": fetched_at, **record}, sort_keys=True) for record in records)
@@ -177,9 +176,14 @@ def write_snapshot(path, records, fetched_at=None):
     return path
 
 
+def dated_snapshots(directory, prefix):
+    """Every `<prefix>-<date>.jsonl` in `directory`, oldest first."""
+    return sorted(directory.glob(f"{prefix}-*.jsonl")) if directory.is_dir() else []
+
+
 def latest_snapshot(directory, prefix):
     """The newest `<prefix>-<date>.jsonl` in `directory`, or None."""
-    found = sorted(directory.glob(f"{prefix}-*.jsonl")) if directory.is_dir() else []
+    found = dated_snapshots(directory, prefix)
     return found[-1] if found else None
 
 
