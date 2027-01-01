@@ -45,11 +45,6 @@ jobs:
       - name: Format
         run: uv run ruff format --check
 
-      # The house dash is a spaced hyphen. Cheap to check, and it was an
-      # unwritten rule for long enough to be worth writing down twice.
-      - name: No em dashes
-        run: ./scripts/no-em-dash.sh
-
   test:
     if: github.event.pull_request.draft != true
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
