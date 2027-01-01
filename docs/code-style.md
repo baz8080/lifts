@@ -21,7 +21,7 @@ Before writing one of these again, use the one that exists:
 ## The monthly station pages
 
 - **Owner's rule, pull-requests "Branch, draft, ready" 1:** the Refresh station facts workflow
-  pushes a new snapshot to `lifts-data` `main` without a PR when nothing the site reads has
+  pushes a new snapshot to `lifts-data` `main` without a PR when nothing the site uses has
   changed. There is nothing in it to review (`notes/station-access.md`).
 
 ## CSS

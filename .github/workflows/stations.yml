@@ -32,15 +32,11 @@ jobs:
         with:
           prune-cache: true
 
-      # A copy, because a second refresh on one day overwrites that day's file.
-      - name: Keep the last merged snapshot to compare with
-        run: cp "$(find lifts-data/stations -name 'irishrail-*.jsonl' | sort | tail -n 1)" last-merged.jsonl
-
       - name: Fetch the station facts
         run: uv run python -m lift_access --data-dir lifts-data refresh
 
       # The report prints every verdict beside the prose it came from. The list of
-      # changes is empty when nothing the site reads has moved.
+      # changes is empty when nothing the site uses has changed.
       - name: Report what the snapshot says and what changed
         # Explicit `bash` for its pipefail: the default shell has none, so `tee`
         # would swallow a non-zero exit from `report` and pass the step.
@@ -48,7 +44,7 @@ jobs:
         run: |
           uv run python -m lift_status --data-dir lifts-data rebuild
           uv run python -m lift_access --data-dir lifts-data report | tee report.txt
-          uv run python -m lift_access --data-dir lifts-data changes last-merged.jsonl | tee changes.md
+          uv run python -m lift_access --data-dir lifts-data changes | tee changes.md
 
       - uses: actions/upload-artifact@v7
         with:
@@ -56,22 +52,19 @@ jobs:
           path: report.txt
 
       # A reworded station page can move a verdict, so that waits for a review.
-      # A month that changes nothing the site reads goes straight to main.
-      - name: Save the snapshot, by PR if the site would read it differently
+      # If nothing the site uses has changed, the snapshot goes straight to main.
+      - name: Save the snapshot, with a PR if the site would change
         working-directory: lifts-data
         env:
           GH_TOKEN: ${{ secrets.LIFTS_DATA_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ -z "$(git status --porcelain stations)" ]; then
-            echo "station facts unchanged"
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add stations
+          # An empty file means nothing the site uses has changed.
           if [ ! -s ../changes.md ]; then
-            git commit -m "Add this month's station pages, with no change the site reads"
+            git commit -m "Add this month's station pages (nothing the site uses changed)"
             # The collector may have pushed since the checkout.
             git pull --rebase origin main
             git push origin HEAD:main

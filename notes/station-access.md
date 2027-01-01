@@ -763,8 +763,8 @@ the 30-minute poll loop.
 ### A PR only when it matters (2027-01-01)
 
 Barry's decision. The refresh used to open a PR every month, asking for the
-verdict report to be read first. A reworded station page can move a verdict, and
-that should not land unread. But the PR was one new 9 MB file with nothing to
+verdict report to be read first. A reworded station page can move a verdict, so
+someone should read it before it goes in. But the PR was one new 9 MB file with nothing to
 compare it to, and the report lists every verdict without saying which moved.
 
 Measured over the first six snapshots: irishrail.ie reorders its payload between
@@ -778,14 +778,17 @@ five refreshes:
 The October PR waited until 15 December. Boyle's lift notice had gone by then, so
 the site never showed the right verdict while the lift was out.
 
-So `lift_access changes` compares the new snapshot with the last merged one. It
-looks at each station's name, page address, two access texts, step-free way and
-verdicts, and at stations added or removed.
-If it prints something, that is the PR's description. If not, the snapshot goes
-straight to `lifts-data` `main`, which keeps the dated record complete.
+So `lift_access changes` compares the two newest snapshots. It looks at each
+station's name, page address, two access texts, step-free way and verdicts. It
+also looks for stations added or removed. What it prints is the PR's
+description. If it prints nothing, the snapshot goes straight to `lifts-data`
+`main`, so there is still one for every month.
 
-Turned down: a readable PR every month, because three of the five had nothing to
-read; and stopping the refresh, because Boyle's verdict would have stayed wrong.
+Each comparison is with the last merged snapshot. A PR left open is reported
+again the next month, in a newer PR that covers both.
+
+A readable PR every month was turned down: three of the five had nothing to
+read. So was stopping the refresh: Boyle's verdict would have stayed wrong.
 
 ## Reading the report
 

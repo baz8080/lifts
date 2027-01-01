@@ -148,7 +148,7 @@ this repository stored there as the secret `SITE_BUILD_TOKEN`. Without it the
 dispatch fails visibly on each push and the site falls back to the cron.
 
 The station facts the access verdicts are read from are refreshed monthly by
-`.github/workflows/stations.yml`. When nothing the site reads has changed, it
+`.github/workflows/stations.yml`. When nothing the site uses has changed, it
 pushes the new snapshot to `lifts-data`. Otherwise it opens a pull request there
 showing the old and new wording and any verdict that moved. It needs a
 fine-grained token with **Contents: write** and **Pull requests: write** on

@@ -19,8 +19,8 @@ bare clone rather than skipping there unnoticed. `notes/station-access.md`.
 The corpus keeps moving; this file catches up when someone runs `golden`, which
 adds what the corpus has gained and never drops what is already pinned. Between
 regenerations a new notice is covered by the real-corpus checks that need no
-file, and a reworded station page by the report `stations.yml` attaches to the
-PR it opens against `lifts-data`.
+file, and a reworded station page by the PR `stations.yml` opens against
+`lifts-data`.
 """
 
 from __future__ import annotations
