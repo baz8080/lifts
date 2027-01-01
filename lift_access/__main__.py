@@ -4,8 +4,8 @@
 from. `report` prints what the current snapshot says, station by station, beside
 the prose it came from - which is the only real check on a derivation built out
 of somebody's hand-written sentences. Read it before publishing. `changes` prints
-what the newest snapshot changed, and nothing at all when the site would not
-notice; the monthly workflow opens a pull request only when it prints something.
+what the newest snapshot changed since another one, and nothing at all when the
+site would not notice; the monthly workflow opens a pull request only when it prints something.
 
 The survey commands work the observation log under <data-dir>/survey:
 `questionnaire` writes the form for a station, `seed` drafts its first lines
@@ -142,12 +142,12 @@ def report(args):
 
 
 def print_changes(args):
-    paths = fetch.dated_snapshots(Path(args.data_dir) / SNAPSHOT_DIR, STATIONS_PREFIX)
+    old_facts = snapshot.load_file(Path(args.before))
+    new_facts = _need_facts(args)
     db_path = Path(args.data_dir) / DB_FILENAME
-    if len(paths) < 2 or not db_path.exists():
-        print("changes needs two station snapshots and a rebuilt database", file=sys.stderr)
+    if not old_facts or not new_facts or not db_path.exists():
+        print("changes needs a readable snapshot on both sides and a rebuilt database", file=sys.stderr)
         return 1
-    old_facts, new_facts = snapshot.load_file(paths[-2]), snapshot.load_file(paths[-1])
     station_changes = changes.compare(old_facts, new_facts, golden.notices(db_path))
     print(changes.render(station_changes), end="")
     return 0
@@ -391,6 +391,7 @@ def main(argv=None) -> int:
     report_cmd.set_defaults(run=report)
 
     changes_cmd = sub.add_parser("changes", help="print what the newest snapshot changed that the site reads")
+    changes_cmd.add_argument("before", help="the snapshot file to compare the newest one with")
     changes_cmd.set_defaults(run=print_changes)
 
     golden_cmd = sub.add_parser("golden", help="regenerate tests/fixtures/access-golden.json and print what moved")

@@ -54,6 +54,14 @@ class ComparingSnapshots(unittest.TestCase):
         (removed,) = changes.compare(facts(station()), facts(), [])
         self.assertEqual((added.listing, removed.listing), ("added", "removed"))
 
+    def test_a_withdrawn_step_free_way_is_a_change_with_no_notice_on_record(self):
+        listed, reworded = (
+            facts(station(f"<p>{wording}</p>", stationCode="RAHNY"))
+            for wording in (model.STEP_FREE_ALTERNATIVES["RAHNY", "1"], "Ramp or lift to platform 1")
+        )
+        (change,) = changes.compare(listed, reworded, [])
+        self.assertIn("Step-free way that avoids the lift", [field.label for field in change.fields])
+
 
 class WritingThePullRequest(unittest.TestCase):
     def test_no_changes_is_no_text(self):
@@ -65,6 +73,11 @@ class WritingThePullRequest(unittest.TestCase):
         self.assertIn("Stations changed: 1. Verdicts changed: 1.", body)
         self.assertIn("> Footbridge to platform 2", body)
         self.assertIn("> Lift to platform 2", body)
+
+    def test_a_new_station_shows_what_its_page_says(self):
+        body = changes.render(changes.compare(facts(), facts(station(LIFT)), []))
+        self.assertIn("> Lift to platform 2", body)
+        self.assertNotIn("Before:", body)
 
     def test_markup_from_the_page_is_escaped(self):
         body = changes.render(changes.compare(facts(), facts(station(stationName="<img>")), []))
@@ -84,7 +97,7 @@ class TheChangesCommand(QuietTestCase):
         self.addCleanup(temporary.cleanup)
         self.data_dir = Path(temporary.name)
 
-    def _write_snapshot(self, date, platform_access):
+    def _write_snapshot(self, name, platform_access):
         payload = [
             {},
             [],
@@ -96,26 +109,26 @@ class TheChangesCommand(QuietTestCase):
             platform_access,
         ]
         record = {"slug": "boyle", "body": json.dumps(payload)}
-        fetch.write_snapshot(self.data_dir / "stations" / f"irishrail-{date}.jsonl", [record])
+        return fetch.write_snapshot(self.data_dir / name, [record])
 
-    def _run(self):
+    def _run(self, before):
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed):
-            status = cli.main(["--data-dir", str(self.data_dir), "changes"])
+            status = cli.main(["--data-dir", str(self.data_dir), "changes", str(before)])
         return status, printed.getvalue()
 
-    def test_it_compares_the_two_newest_snapshots(self):
+    def test_it_compares_the_newest_snapshot_with_the_one_it_is_given(self):
         Store(self.data_dir).conn.close()
-        self._write_snapshot("20261001", FOOTBRIDGE)
-        self._write_snapshot("20261101", LIFT)
-        self.assertIn("> Lift to platform 2", self._run()[1])
-        self._write_snapshot("20261201", LIFT)
-        self.assertEqual(self._run(), (0, ""))
+        before = self._write_snapshot("last-merged.jsonl", FOOTBRIDGE)
+        self._write_snapshot("stations/irishrail-20261001.jsonl", LIFT)
+        self.assertIn("> Lift to platform 2", self._run(before)[1])
+        self._write_snapshot("stations/irishrail-20261101.jsonl", FOOTBRIDGE)
+        self.assertEqual(self._run(before), (0, ""))
 
     def test_it_fails_rather_than_looking_quiet_when_it_cannot_compare(self):
-        self._write_snapshot("20261001", FOOTBRIDGE)
-        self._write_snapshot("20261101", LIFT)
-        self.assertEqual(self._run(), (1, ""))
+        before = self._write_snapshot("last-merged.jsonl", FOOTBRIDGE)
+        self._write_snapshot("stations/irishrail-20261001.jsonl", LIFT)
+        self.assertEqual(self._run(before), (1, ""))
 
 
 if __name__ == "__main__":

@@ -176,14 +176,9 @@ def write_snapshot(path, records, fetched_at=None):
     return path
 
 
-def dated_snapshots(directory, prefix):
-    """Every `<prefix>-<date>.jsonl` in `directory`, oldest first."""
-    return sorted(directory.glob(f"{prefix}-*.jsonl")) if directory.is_dir() else []
-
-
 def latest_snapshot(directory, prefix):
     """The newest `<prefix>-<date>.jsonl` in `directory`, or None."""
-    found = dated_snapshots(directory, prefix)
+    found = sorted(directory.glob(f"{prefix}-*.jsonl")) if directory.is_dir() else []
     return found[-1] if found else None
 
 

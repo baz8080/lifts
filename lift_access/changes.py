@@ -10,13 +10,7 @@ from __future__ import annotations
 import html
 from typing import NamedTuple
 
-# The station fields a reader sees, under the headings the station page gives them.
-READ_FIELDS = (
-    ("name", "Name"),
-    ("slug", "Page address"),
-    ("ticket_office_access", "Into the station"),
-    ("platform_access", "To the platforms"),
-)
+from . import model
 
 # GitHub refuses a pull request body over 65,536 characters.
 BODY_LIMIT = 60_000
@@ -24,8 +18,8 @@ BODY_LIMIT = 60_000
 
 class FieldChange(NamedTuple):
     label: str
-    before: str
-    after: str
+    before: str | None  # None when the station was not listed then
+    after: str | None
 
 
 class VerdictChange(NamedTuple):
@@ -68,13 +62,26 @@ def _listing(old_station, new_station):
 
 
 def _field_changes(old_station, new_station):
-    if old_station is None or new_station is None:
-        return []
+    old_fields, new_fields = _fields_the_site_reads(old_station), _fields_the_site_reads(new_station)
     return [
-        FieldChange(label, getattr(old_station, field), getattr(new_station, field))
-        for field, label in READ_FIELDS
-        if getattr(old_station, field) != getattr(new_station, field)
+        FieldChange(label, old_fields.get(label), new_fields.get(label))
+        for label in old_fields or new_fields
+        if old_fields.get(label) != new_fields.get(label)
     ]
+
+
+def _fields_the_site_reads(station):
+    """What the site takes from a station, under the headings its page uses."""
+    if station is None:
+        return {}
+    return {
+        "Name": station.name,
+        "Page address": station.slug,
+        "Into the station": station.ticket_office_access,
+        "To the platforms": station.platform_access,
+        # A reworded page can withdraw this without moving any verdict.
+        "Step-free way that avoids the lift": model.step_free_note(station) or "",
+    }
 
 
 def _verdict_changes(code, old_facts, new_facts, station_notices):
@@ -118,7 +125,12 @@ def _render_station(change):
 
 
 def _render_before_and_after(title, before, after):
-    return f"\n**{html.escape(title)}**\n\nBefore:\n{_quote(before)}\n\nNow:\n{_quote(after)}\n"
+    section = f"\n**{html.escape(title)}**\n"
+    if before is not None:
+        section += f"\nBefore:\n{_quote(before)}\n"
+    if after is not None:
+        section += f"\nNow:\n{_quote(after)}\n"
+    return section
 
 
 def _quote(text):

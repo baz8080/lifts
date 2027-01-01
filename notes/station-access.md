@@ -778,8 +778,9 @@ five refreshes:
 The October PR waited until 15 December. Boyle's lift notice had gone by then, so
 the site never showed the right verdict while the lift was out.
 
-So `lift_access changes` compares the two newest snapshots on a station's name,
-page address, two access texts and verdicts, and on stations added or removed.
+So `lift_access changes` compares the new snapshot with the last merged one. It
+looks at each station's name, page address, two access texts, step-free way and
+verdicts, and at stations added or removed.
 If it prints something, that is the PR's description. If not, the snapshot goes
 straight to `lifts-data` `main`, which keeps the dated record complete.
 

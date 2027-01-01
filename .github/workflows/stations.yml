@@ -32,6 +32,10 @@ jobs:
         with:
           prune-cache: true
 
+      # A copy, because a second refresh on one day overwrites that day's file.
+      - name: Keep the last merged snapshot to compare with
+        run: cp "$(find lifts-data/stations -name 'irishrail-*.jsonl' | sort | tail -n 1)" last-merged.jsonl
+
       - name: Fetch the station facts
         run: uv run python -m lift_access --data-dir lifts-data refresh
 
@@ -44,7 +48,7 @@ jobs:
         run: |
           uv run python -m lift_status --data-dir lifts-data rebuild
           uv run python -m lift_access --data-dir lifts-data report | tee report.txt
-          uv run python -m lift_access --data-dir lifts-data changes | tee changes.md
+          uv run python -m lift_access --data-dir lifts-data changes last-merged.jsonl | tee changes.md
 
       - uses: actions/upload-artifact@v7
         with:
