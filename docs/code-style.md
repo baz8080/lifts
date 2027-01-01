@@ -14,10 +14,10 @@ Before writing one of these again, use the one that exists:
 
 ## Code copied between repos
 
-Some files here are close copies of files in another repo. If you fix a bug in one, check the other.
+Some files here share code with files in another repo. If you fix a bug in one, check the other.
 
-- `client.py`, `alert.py` and `__main__.py` in `lift_status/`: copies are in `esb_outages/` in esb
-- `lift_site/__main__.py`: a copy is in `esb_site/` in esb
+- `client.py`, `alert.py` and `__main__.py` in `lift_status/`: see `esb_outages/` in esb
+- `lift_site/__main__.py`: see `esb_site/` in esb
 - `scripts/install-native.sh` and `tests/test_site_css.py`: in esb
 - `scripts/check-site.sh`: in esb and rail-delays
 - `tests/test_ui_globals.py`: in esb and uisce
