@@ -294,6 +294,14 @@ def leg_named(text):
     return None
 
 
+def access_legs(station):
+    """Both legs of the way in, under the headings the station page gives them."""
+    return {
+        "Into the station": station.ticket_office_access,
+        "To the platforms": station.platform_access,
+    }
+
+
 def step_free_note(station):
     """The sentence behind a station's step-free chip, or None.
 

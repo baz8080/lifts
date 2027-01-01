@@ -35,40 +35,43 @@ jobs:
       - name: Fetch the station facts
         run: uv run python -m lift_access --data-dir lifts-data refresh
 
-      # The derivation is built out of hand-written sentences, so the report is
-      # the artefact worth reading when a refresh changes anything: it prints
-      # every verdict beside the prose it came from.
-      - name: Report what the snapshot says
+      # The report prints every verdict beside the prose it came from. The list of
+      # changes is what a PR shows its reader.
+      - name: Report what the snapshot says and what changed
         # Explicit `bash` for its pipefail: the default shell has none, so `tee`
         # would swallow a non-zero exit from `report` and pass the step.
         shell: bash
         run: |
           uv run python -m lift_status --data-dir lifts-data rebuild
           uv run python -m lift_access --data-dir lifts-data report | tee report.txt
+          uv run python -m lift_access --data-dir lifts-data changes | tee changes.md
 
       - uses: actions/upload-artifact@v7
         with:
           name: station-access-report
           path: report.txt
 
-      # A PR rather than a push. A station page being reworded can move a
-      # verdict from "no step-free access" to "unknown" and back, and that is
-      # not a change to land unread.
-      - name: Open a PR against lifts-data if anything moved
+      # A reworded station page can change a verdict, so someone reads it first.
+      - name: Save the snapshot, with a PR if the site would change
         working-directory: lifts-data
         env:
           GH_TOKEN: ${{ secrets.LIFTS_DATA_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ -z "$(git status --porcelain stations)" ]; then
-            echo "station facts unchanged"
-            exit 0
-          fi
-          branch="stations-$(date -u +%Y%m%d)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
           git add stations
-          git commit -m "Refresh the station facts snapshot"
-          git push -u origin "$branch"
-          gh pr create --fill --title "Refresh the station facts snapshot" \
-            --body "Automated monthly refresh. Read the station-access-report artefact on the run that opened this before merging: a reworded station page can move a verdict."
+          # An empty file means nothing the site uses has changed.
+          if [ ! -s ../changes.md ]; then
+            git commit -m "Add this month's station pages (nothing the site uses changed)"
+            # The collector may have pushed since the checkout.
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            branch="stations-$(date -u +%Y%m%d)"
+            git checkout -b "$branch"
+            git commit -m "Add this month's changed station pages"
+            git push -u origin "$branch"
+            printf '\n[Every verdict, in full](%s#artifacts) (kept for 90 days)\n' "$RUN_URL" >> ../changes.md
+            gh pr create --title "Check the station pages Irish Rail changed" --body-file ../changes.md
+          fi

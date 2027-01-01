@@ -1,9 +1,4 @@
-"""The snapshot layer: the payload resolver, and the file it writes.
-
-One behaviour here matters beyond "it parses": a refresh that changes nothing
-must produce a byte-identical file, or the monthly job opens a pull request
-every month with no change in it.
-"""
+"""The snapshot layer: the payload resolver, and the file it writes."""
 
 from __future__ import annotations
 
@@ -61,7 +56,6 @@ class ReadingAPayload(unittest.TestCase):
 
 class WritingASnapshot(unittest.TestCase):
     def test_the_same_facts_twice_give_an_identical_file(self):
-        # Otherwise the monthly job opens a PR every month with no change in it.
         records = [{"slug": "carlow", "http_status": 200}, {"slug": "athy", "http_status": 200}]
         with tempfile.TemporaryDirectory() as tmp:
             first = fetch.write_snapshot(Path(tmp) / "a.jsonl", records, "2026-08-30T00:00:00Z")

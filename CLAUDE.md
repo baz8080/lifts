@@ -21,6 +21,7 @@ uv run python -m lift_status --data-dir <dir> stats
 uv run python -m lift_site --data-dir <dir>             # build out/site/
 uv run python -m lift_access --data-dir <dir> refresh   # station facts (monthly; .github/workflows/stations.yml does it)
 uv run python -m lift_access --data-dir <dir> report    # every verdict beside its source prose
+uv run python -m lift_access --data-dir <dir> changes   # what changed in the newest snapshot that the site uses
 uv run python -m lift_access --data-dir <dir> golden    # regenerate tests/fixtures/access-golden.json (and graph-golden.json)
 uv run python -m lift_access --data-dir <dir> questionnaire [CODE...]  # the step-free access form, prefilled
 uv run python -m lift_access --data-dir <dir> seed CODE --write        # draft survey/<CODE>.jsonl from the page
@@ -175,6 +176,7 @@ merged with `sort -u`.
 | A notice's own text says which leg it is about, and a platform wins over an entrance word; a lift notice naming the way in is read against the way in, lost where either field puts a lift there and unknown otherwise | `notes/station-access.md` § The entrance leg, and who an escalator served |
 | A lost verdict names the platforms that never needed the lift, quoting the prose - withheld wherever the notice and the page disagree, and worded apart from the reviewed same-platform alternatives | `notes/station-access.md` § The other platform is often still step-free |
 | OpenStreetMap was carried as a second opinion and removed: it changed no verdict, its one signal was redundant, and it has no `level` tags outside the Dublin termini | `notes/station-access.md` § OpenStreetMap |
+| The monthly station refresh opens a PR only when something the site uses has changed. Other months go straight to `lifts-data` main | `notes/station-access.md` § A PR only when it matters (2027-01-01) |
 | GTFS, GTFS-R, the NTA developer API, NaPTAN, PTIMS and OSM all carry no station accessibility data, and the GTFS fields Google and Apple read for accessible routing are absent too. Scraping the prose is the last resort, not the lazy option | `notes/station-access.md` § Why scraping prose is the only option |
 | NeTEx and SIRI-FM are the formats that would carry this. Ireland publishes neither, and 2017/1926 only obliges publishing data that already exists. NeTEx appearing is the one thing worth watching for | `notes/station-access.md` § The regulation |
 | A station with a notice up at the horizon is tagged "Lift out" or "Escalator out" on its row and header, from a kind mask in the stats row; the feeds and the CSV sit beside the pages and off the initial load; a notice mentioning a lift that `classify` rejects fails the real-corpus test | `notes/site.md` § What a reader can take away |

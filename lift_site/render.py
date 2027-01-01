@@ -412,12 +412,8 @@ def _access_html(code, data, facts):
     station = facts.station(code) if facts else None
     if station is None:
         return ""
-    legs = [
-        ("Into the station", station.ticket_office_access),
-        ("To the platforms", station.platform_access),
-    ]
     blocks = ""
-    for label, prose in legs:
+    for label, prose in access_model.access_legs(station).items():
         if not prose:
             continue
         items = "".join(f"<li>{html.escape(line)}</li>" for line in prose.split("\n") if line)

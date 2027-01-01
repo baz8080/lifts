@@ -18,6 +18,12 @@ Before writing one of these again, use the one that exists:
   statusui pin to `main` without a PR, after this site's tests and build pass. The change was
   looked at in statusui's own PR. Nothing else in `uv.lock` moves this way.
 
+## The monthly station pages
+
+- **Owner's rule, pull-requests "Branch, draft, ready" 1:** the Refresh station facts workflow
+  pushes a new snapshot to `lifts-data` `main` without a PR when nothing the site uses has
+  changed. There is nothing in it to review (`notes/station-access.md`).
+
 ## CSS
 
 The scale and colour variables are statusui's (`CLAUDE.md` § The UI is shared).

@@ -53,8 +53,10 @@ class Facts:
 def load(data_dir):
     directory = Path(data_dir) / SNAPSHOT_DIR
     stations_path = fetch.latest_snapshot(directory, STATIONS_PREFIX)
-    if stations_path is None:
-        return Facts()
+    return load_file(stations_path) if stations_path else Facts()
+
+
+def load_file(stations_path):
     stations = {}
     records = fetch.load_records(stations_path)
     for record in records:

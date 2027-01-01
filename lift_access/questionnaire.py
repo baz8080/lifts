@@ -77,7 +77,7 @@ COMMON = """\
 """
 
 
-def _quote_block(prose):
+def quote_block(prose):
     lines = [line for line in (prose or "").split("\n") if line.strip()]
     if not lines:
         return "> *(blank)*\n"
@@ -101,9 +101,9 @@ def render(station, notices=(), lines=None, snapshot_name=None):
     out.append(DEFINITIONS)
     out.append("## What Irish Rail's page says today\n")
     out.append("**Into the station** (the page's `ticketOfficeAccess`):\n")
-    out.append(_quote_block(station.ticket_office_access))
+    out.append(quote_block(station.ticket_office_access))
     out.append("\n**To the platforms** (the page's `platformAccess`):\n")
-    out.append(_quote_block(station.platform_access))
+    out.append(quote_block(station.platform_access))
     out.append("\nIs this right? What does it leave out?\n")
 
     out.append("\n## How this site reads that page\n")
