@@ -12,6 +12,17 @@ Before writing one of these again, use the one that exists:
 - `lift_site.model.month_bounds` and `month_list`: calendar months;
 - `html.escape`: every value interpolated into the site's HTML.
 
+## Code copied between repos
+
+Some files here share code with files in another repo. If you fix a bug in one, check the other.
+
+- `client.py`, `alert.py` and `__main__.py` in `lift_status/`: see `esb_outages/` in esb
+- `lift_site/__main__.py`: see `esb_site/` in esb
+- `scripts/install-native.sh` and `tests/test_site_css.py`: in esb
+- `scripts/check-site.sh`: in esb and rail-delays
+- `tests/test_ui_globals.py`: in esb and uisce
+- `tests/test_site_cli.py`: in rail-delays
+
 ## The statusui pin
 
 - **Owner's rule, pull-requests "Branch, draft, ready" 1:** the Build site workflow commits a new
@@ -32,9 +43,9 @@ and `--kind-icon` (the bar glyphs).
 
 ## Dashes
 
-`scripts/no-em-dash.sh` is stricter than `.house/style/writing.md` §
-Punctuation: it refuses an en dash in a numeric range too, and stays a plain
-byte grep. A range here is written with a hyphen (`2019-2024`).
+Owner's rule, writing § Punctuation: no en dashes either, even in number ranges. Write a range with a
+hyphen (`2019-2024`). The shared style check refuses both dashes on every changed line of every text
+file.
 
 ## Proving a sweep safe
 
